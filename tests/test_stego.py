@@ -2,11 +2,12 @@ import os
 import sys
 
 import pytest
+from cryptography.exceptions import InvalidTag
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools"))
 
-from stego import (PHRASES, amount_for, hide, new_key, phrase_from_amount, reveal,  # noqa: E402
-                   visible)
+from stego import (COVERS, PHRASES, ZW, amount_for, hide, new_key, phrase_from_amount,  # noqa: E402
+                   reveal, visible)
 
 
 def test_roundtrip_all_phrases_and_memo_limit():
@@ -56,3 +57,39 @@ def test_amount_channel_accepts_only_emitted_values():
     for zat in range(9_990, 10_130):
         same_phrase = phrase_from_amount(zat) is not None
         assert same_phrase == (zat in emitted), zat
+
+
+def test_amount_channel_layout():
+    assert amount_for(PHRASES[0]) == 10_000  # база
+    assert amount_for("hello") == 10_014  # база + id фразы (id 14)
+    assert amount_for("помогите") == 10_103  # база + id фразы + 100 за SOS
+
+
+def test_every_flipped_zero_width_char_rejected():
+    key = new_key()
+    t = hide("нет", key)
+    spots = [i for i, c in enumerate(t) if c in ZW]
+    assert len(spots) == 136  # 34 байта × 4 символа по 2 бита
+    for i in spots:
+        for swap in ZW:
+            if swap != t[i]:
+                with pytest.raises(InvalidTag):
+                    reveal(t[:i] + swap + t[i + 1:], key)
+
+
+def test_partially_stripped_hidden_block_rejected():
+    key = new_key()
+    t = hide("да", key)
+    i0 = next(i for i, c in enumerate(t) if c in ZW)
+    block = t[i0:i0 + 136]
+    with pytest.raises(ValueError):
+        reveal(t[:i0] + block[:-1] + t[i0 + 136:], key)  # срезан 1 символ: не кратно 4
+    with pytest.raises(InvalidTag):
+        reveal(t[:i0] + block[:-4] + t[i0 + 136:], key)  # срезан 1 байт
+    assert reveal(t[:i0] + t[i0 + 136:], key) is None  # срезано всё: обычный текст
+
+
+def test_memo_limit_holds_for_every_cover():
+    key = new_key()
+    sizes = [len(hide(p, key, cover=c).encode()) for p in PHRASES for c in COVERS]
+    assert 512 >= max(sizes) > 408  # 408 = 136 символов × 3 байта UTF-8
