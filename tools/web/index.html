@@ -1,0 +1,736 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Úmit Voice Lab</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f3f2ef; --surface-1: #fcfcfb; --line: #e2e0da; --grid: #ecebe6;
+    --text-primary: #0b0b0b; --text-secondary: #52514e; --text-muted: #85837d;
+    --accent: #2a78d6; --rec: #c93a3a; --good: #1a7f45; --warn: #9a6a00;
+    --series-1: #2a78d6; --series-2: #eb6834; --series-3: #1baf7a; --series-4: #eda100; --series-5: #e87ba4;
+    --seq-lo: #fcfcfb; --seq-hi: #0d366b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --bg: #111110; --surface-1: #1a1a19; --line: #2f2e2b; --grid: #242422;
+      --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #8d8b84;
+      --accent: #3987e5; --rec: #e66767; --good: #4cc283; --warn: #e0a84a;
+      --series-1: #3987e5; --series-2: #d95926; --series-3: #199e70; --series-4: #c98500; --series-5: #d55181;
+      --seq-lo: #1a1a19; --seq-hi: #cde2fb;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #111110; --surface-1: #1a1a19; --line: #2f2e2b; --grid: #242422;
+    --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #8d8b84;
+    --accent: #3987e5; --rec: #e66767; --good: #4cc283; --warn: #e0a84a;
+    --series-1: #3987e5; --series-2: #d95926; --series-3: #199e70; --series-4: #c98500; --series-5: #d55181;
+    --seq-lo: #1a1a19; --seq-hi: #cde2fb;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text-primary);
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .num, .mono { font-family: ui-monospace, "JetBrains Mono", Menlo, monospace; font-variant-numeric: tabular-nums; }
+  main { max-width: 1280px; margin: 0 auto; padding: 16px 16px 60px; }
+  header { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+  h1 { font-size: 20px; margin: 0; letter-spacing: .2px; }
+  h2 { font-size: 13px; margin: 0 0 6px; color: var(--text-secondary); font-weight: 600; text-transform: uppercase; letter-spacing: .6px; }
+  .card { background: var(--surface-1); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .grow { flex: 1; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--text-muted); display: inline-block; }
+  .dot.on { background: var(--good); } .dot.rec { background: var(--rec); animation: blink 1s infinite; }
+  @keyframes blink { 50% { opacity: .25; } }
+  button { font: inherit; border: 1px solid var(--line); background: var(--surface-1); color: var(--text-primary);
+    border-radius: 8px; padding: 8px 14px; cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.recbtn { background: var(--rec); border-color: var(--rec); color: #fff; font-weight: 600; min-width: 130px; }
+  button:disabled { opacity: .4; cursor: not-allowed; }
+  select, input[type=text] { font: inherit; padding: 7px 9px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface-1); color: var(--text-primary); }
+  input[type=text] { flex: 1; min-width: 200px; }
+  .tests { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tests label { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; cursor: pointer; display: flex; gap: 6px; align-items: center; }
+  .tests label:has(input:checked) { border-color: var(--accent); }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; margin: 10px 0; }
+  .tile { background: var(--surface-1); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+  .tile .k { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .5px; }
+  .tile .v { font-size: 20px; font-weight: 600; }
+  .tile .u { font-size: 11px; color: var(--text-secondary); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 860px) { .grid2 { grid-template-columns: 1fr; } }
+  .plot { position: relative; }
+  canvas { width: 100%; display: block; border-radius: 6px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12px; color: var(--text-secondary); margin-top: 6px; }
+  .sw { display: inline-block; width: 12px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 4px; }
+  .tip { position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--line);
+    border-radius: 6px; padding: 6px 8px; font-size: 12px; color: var(--text-primary); box-shadow: 0 2px 8px rgba(0,0,0,.15); display: none; z-index: 5; white-space: nowrap; }
+  .muted { color: var(--text-muted); font-size: 12px; }
+  .text { font-size: 18px; margin: 6px 0; line-height: 1.6; }
+  .w { padding: 1px 2px; border-radius: 3px; cursor: default; }
+  .w.low { text-decoration: underline wavy var(--warn); text-underline-offset: 4px; }
+  .badge { font-size: 11px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--text-secondary); }
+  .badge.good { color: var(--good); border-color: var(--good); } .badge.bad { color: var(--rec); border-color: var(--rec); }
+  audio { width: 100%; margin: 6px 0; height: 34px; }
+  table { border-collapse: collapse; width: 100%; font-size: 12px; }
+  th, td { border-bottom: 1px solid var(--line); padding: 5px 6px; text-align: right; white-space: nowrap; }
+  th { color: var(--text-secondary); font-weight: 600; position: sticky; top: 0; background: var(--surface-1); }
+  td.l, th.l { text-align: left; }
+  td.txt { text-align: left; white-space: normal; min-width: 180px; }
+  tr:hover td { background: var(--grid); cursor: pointer; }
+  .scroll { overflow-x: auto; }
+  #log { font: 12px ui-monospace, monospace; color: var(--text-muted); white-space: pre-wrap; max-height: 110px; overflow: auto; }
+  .warnbox { border-left: 3px solid var(--warn); padding: 4px 10px; color: var(--text-secondary); font-size: 12px; }
+  details summary { cursor: pointer; color: var(--text-secondary); }
+  .feat { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px 14px; font-size: 12px; margin-top: 6px; }
+  .feat div { display: flex; justify-content: space-between; border-bottom: 1px dotted var(--line); }
+  .feat b { font-weight: 600; }
+  .stack > * + * { margin-top: 10px; }
+</style>
+</head>
+<body>
+<main class="stack">
+  <header>
+    <h1>Úmit Voice Lab</h1>
+    <span class="muted">капа → Bluetooth → анализ → NCSpeech</span>
+    <span class="grow"></span>
+    <span class="dot" id="dot"></span><b id="conn">Не подключено</b><span class="muted mono" id="fw"></span>
+    <button class="primary" id="btnConnect">Подключить капу</button>
+    <button id="btnDisconnect">Отключить</button>
+  </header>
+
+  <div class="card">
+    <div class="row">
+      <h2 style="margin:0">Тест</h2>
+      <div class="tests" id="tests"></div>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <label class="muted">Усиление
+        <select id="gain">
+          <option value="0">−20 дБ</option>
+          <option value="20">−10 дБ — голос</option>
+          <option value="30">−5 дБ</option>
+          <option value="40">0 дБ</option>
+          <option value="50" selected>+5 дБ</option>
+          <option value="60">+10 дБ — шёпот</option>
+          <option value="70">+15 дБ</option>
+          <option value="80">+20 дБ</option>
+        </select></label>
+      <input type="text" id="note" placeholder="Что вы говорите — для подсчёта ошибок распознавания (WER)">
+      <button id="btnMon" disabled title="Смотреть графики без сохранения">◎ Монитор</button>
+      <button id="btnFlash" disabled title="Капа пишет в свою память (связь во рту не нужна), потом отдаёт запись">⬇ Во рту: запись в капу</button>
+      <select id="flashMs" title="длительность записи в капу"><option value="5000">5 с</option><option value="10000" selected>10 с</option><option value="20000">20 с</option><option value="30000">30 с</option></select>
+      <button class="recbtn" id="btnRec" disabled>● Запись</button>
+      <span class="dot" id="recDot"></span><span class="num" id="timer" style="font-size:20px;font-weight:600;min-width:70px">0.0 с</span>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <span class="warnbox">Во рту — только загерметизированная капа без кабеля, от аккумулятора.</span>
+      <span class="muted" id="keyWarn" style="display:none">⚠️ Нет ключа NCSpeech (.env) — запись сохранится без текста.</span>
+    </div>
+  </div>
+
+  <div class="card" id="recogCard" style="border:2px solid var(--accent)">
+    <h2>Живое распознавание фраз изо рта</h2>
+    <div id="recogStage" class="muted">Ждёт запуска — напишите в чате «готов».</div>
+    <div id="recogBig" style="font-size:40px;font-weight:700;line-height:1.2;margin:6px 0">—</div>
+    <div id="recogList"></div>
+  </div>
+
+  <div class="tiles" id="tiles"></div>
+
+  <div class="grid2">
+    <div class="card"><h2>Осциллограмма <span class="muted" style="text-transform:none">последние 128 мс</span></h2>
+      <div class="plot"><canvas id="cWave" height="150"></canvas></div></div>
+    <div class="card"><h2>Спектр <span class="muted" style="text-transform:none">FFT 1024 · линия — пик-холд</span></h2>
+      <div class="plot"><canvas id="cSpec" height="150"></canvas><div class="tip" id="tipSpec"></div></div></div>
+  </div>
+  <div class="card"><h2>Спектрограмма <span class="muted" style="text-transform:none">последние 10 с · 0–8 кГц · яркость = мощность, дБ</span></h2>
+    <div class="plot"><canvas id="cSgram" height="190"></canvas></div></div>
+  <div class="grid2">
+    <div class="card"><h2>Уровень и шумовой пол <span class="muted" style="text-transform:none">RMS кадра 32 мс, дБFS</span></h2>
+      <div class="plot"><canvas id="cLevel" height="170"></canvas><div class="tip" id="tipLevel"></div></div>
+      <div class="legend"><span><span class="sw" style="background:var(--series-1)"></span>уровень</span>
+        <span><span class="sw" style="background:var(--text-muted)"></span>шумовой пол (p10 за 5 с)</span>
+        <span><span class="sw" style="background:var(--series-1);opacity:.25;height:8px"></span>голосовая активность (пол + 6 дБ)</span></div></div>
+    <div class="card"><h2>Энергия по полосам <span class="muted" style="text-transform:none">дБ относительно полной шкалы</span></h2>
+      <div class="plot"><canvas id="cBands" height="170"></canvas><div class="tip" id="tipBands"></div></div>
+      <div class="legend" id="legBands"></div></div>
+  </div>
+
+  <div class="card">
+    <h2>Суфлёр — что говорить</h2>
+    <div class="muted" style="margin-bottom:6px">Клик по фразе — она станет эталоном («Что вы говорите»), по ней считается процент ошибок (WER). Потом «⬇ Во рту: запись в капу».</div>
+    <div class="row" id="phrases"></div>
+  </div>
+
+  <div class="card" id="lab">
+    <h2>Лаборатория очистки и распознавания</h2>
+    <div class="row">
+      <label class="muted">Запись <select id="labRec" style="max-width:420px"></select></label>
+      <label class="muted">Пресет <select id="labPreset"></select></label>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <label class="muted">Эталон (что говорили)</label>
+      <input type="text" id="labRef" placeholder="впишите, что было сказано — нужно для WER и автоподбора">
+      <button id="labSaveRef">Сохранить эталон</button>
+    </div>
+    <div class="feat" style="margin-top:8px" id="labSliders"></div>
+    <div class="row" style="margin-top:8px">
+      <button class="primary" id="labApply">Очистить и послушать</button>
+      <button id="labNcs">Распознать NCSpeech</button>
+      <button id="labWh">Распознать Whisper</button>
+      <button id="labAuto" title="Все пресеты × NCSpeech (+ Whisper, если отмечено), сортировка по WER">Автоподбор</button>
+      <label class="muted"><input type="checkbox" id="labAutoWh"> + Whisper (медленно, на CPU)</label>
+    </div>
+    <div class="grid2" style="margin-top:8px">
+      <div><div class="muted">Оригинал</div><audio controls preload="none" id="labA0"></audio><div class="plot"><canvas id="labS0" height="150"></canvas></div><div class="muted mono" id="labF0"></div></div>
+      <div><div class="muted">После очистки</div><audio controls preload="none" id="labA1"></audio><div class="plot"><canvas id="labS1" height="150"></canvas></div><div class="muted mono" id="labF1"></div></div>
+    </div>
+    <div id="labAsr" style="margin-top:8px"></div>
+    <div class="scroll" style="margin-top:8px"><table id="labTable"></table></div>
+  </div>
+
+  <div class="card"><h2>Сравнение записей</h2>
+    <div class="muted" style="margin-bottom:6px">Признаки считаются одинаково для всех записей (tools/analysis.py): пол — p10 энергии кадров; активные кадры — выше пола на 6 дБ; SNR полосы = энергия в активных кадрах / в тихих.</div>
+    <div class="scroll"><table id="cmp"></table></div>
+    <div class="row" style="margin-top:6px"><button id="btnCsv">Скачать CSV</button></div>
+  </div>
+
+  <div id="results" class="stack"></div>
+  <div class="card"><h2>Журнал</h2><div id="log"></div></div>
+</main>
+
+<script>
+// ================= базовое =================
+const $ = (id) => document.getElementById(id);
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const RATE = 16000, FFTN = 1024, HOP = 256, HIST_S = 10, HIST = Math.round(HIST_S * RATE / HOP);
+const BANDS = [[80, 500, '80–500 Гц'], [500, 1500, '0.5–1.5 кГц'], [1500, 3000, '1.5–3 кГц'], [3000, 6000, '3–6 кГц'], [6000, 8000, '6–8 кГц']];
+const SER = ['--series-1', '--series-2', '--series-3', '--series-4', '--series-5'];
+let st = {}, tests = {}, records = [];
+
+function log(t) { const el = $('log'); el.textContent = `${new Date().toLocaleTimeString()}  ${t}\n` + el.textContent; }
+async function api(op, body) {
+  const r = await fetch('/api/' + op, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body || {})});
+  const j = await r.json(); if (!j.ok && j.error) log('⚠️ ' + j.error); return j;
+}
+function esc(s) { return String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function fit(c) {  // чёткий canvas под DPR
+  const dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = +c.getAttribute('height');
+  if (c.width !== Math.round(w * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.height = h + 'px'; }
+  const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return [g, w, h];
+}
+function hexRgb(h) { h = h.replace('#', ''); return [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16)); }
+
+// ================= FFT (radix-2, на месте) =================
+function makeFFT(n) {
+  const lv = Math.log2(n), rev = new Uint32Array(n), cos = new Float32Array(n / 2), sin = new Float32Array(n / 2);
+  for (let i = 0; i < n; i++) rev[i] = parseInt(i.toString(2).padStart(lv, '0').split('').reverse().join(''), 2);
+  for (let i = 0; i < n / 2; i++) { cos[i] = Math.cos(2 * Math.PI * i / n); sin[i] = -Math.sin(2 * Math.PI * i / n); }
+  const win = new Float32Array(n); for (let i = 0; i < n; i++) win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (n - 1));
+  const wsum = win.reduce((a, b) => a + b, 0);
+  return function power(x) {  // x: Float32Array(n) в долях полной шкалы -> мощность (n/2+1), норм. на окно
+    const re = new Float32Array(n), im = new Float32Array(n);
+    for (let i = 0; i < n; i++) re[rev[i]] = x[i] * win[i];
+    for (let size = 2; size <= n; size <<= 1) {
+      const half = size >> 1, step = n / size;
+      for (let i = 0; i < n; i += size) for (let j = 0; j < half; j++) {
+        const k = j * step, a = i + j, b = a + half;
+        const tr = re[b] * cos[k] - im[b] * sin[k], ti = re[b] * sin[k] + im[b] * cos[k];
+        re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti;
+      }
+    }
+    const p = new Float32Array(n / 2 + 1), s = 2 / wsum;
+    for (let i = 0; i <= n / 2; i++) { const r = re[i] * s, m = im[i] * s; p[i] = r * r + m * m; }
+    return p;
+  };
+}
+const fft1024 = makeFFT(FFTN), fft512 = makeFFT(512);
+const db = (p) => 10 * Math.log10(p + 1e-14);
+
+function frameFeatures(p, n) {  // p: мощность спектра размера n/2+1
+  const df = RATE / n; let tot = 0, cen = 0, lg = 0, cnt = 0;
+  const bands = BANDS.map(() => 0);
+  for (let i = 1; i < p.length; i++) {
+    const f = i * df; if (f < 80) continue;
+    tot += p[i]; cen += p[i] * f; lg += Math.log(p[i] + 1e-14); cnt++;
+    for (let b = 0; b < BANDS.length; b++) if (f >= BANDS[b][0] && f < BANDS[b][1]) bands[b] += p[i];
+  }
+  return {centroid: tot > 0 ? cen / tot : 0, flatness: Math.exp(lg / cnt) / (tot / cnt + 1e-14), bands: bands.map(db)};
+}
+
+// ================= живой поток =================
+const ring = new Float32Array(RATE * HIST_S);   // последние 10 с звука (доли полной шкалы)
+let wpos = 0, written = 0, lastSeq = -1, processed = 0, hpPrev = 0, hpOut = 0, clipCount = 0, clipRecent = 0;
+const H = {lvl: new Float32Array(HIST).fill(NaN), floor: new Float32Array(HIST).fill(NaN),
+  bands: BANDS.map(() => new Float32Array(HIST).fill(NaN)), cen: new Float32Array(HIST).fill(NaN)};
+let hpos = 0, peakHold = null, specAvg = null, live = {};
+const sg = document.createElement('canvas'); sg.width = HIST; sg.height = 256;  // буфер спектрограммы
+
+function pushSamples(int16) {  // простейший ВЧ 1-го порядка ~60 Гц: убирает дрейф PDM для графиков
+  const a = 0.9767;
+  for (let i = 0; i < int16.length; i++) {
+    const x = int16[i] / 32768; hpOut = a * (hpOut + x - hpPrev); hpPrev = x;
+    ring[wpos] = hpOut; wpos = (wpos + 1) % ring.length; written++;
+  }
+}
+function onAudio(buf) {
+  const dv = new DataView(buf), n = buf.byteLength / 244;
+  for (let k = 0; k < n; k++) {
+    const seq = dv.getUint32(k * 244, true);
+    if (lastSeq >= 0 && seq > lastSeq + 1) pushSamples(new Int16Array(120 * Math.min(seq - lastSeq - 1, 400)));
+    if (seq <= lastSeq) continue;
+    lastSeq = seq;
+    const pcm = new Int16Array(buf.slice(k * 244 + 4, k * 244 + 244));
+    for (const v of pcm) if (v >= 32767 || v <= -32768) { clipCount++; clipRecent = performance.now(); }
+    pushSamples(pcm);
+  }
+}
+function sampleAt(back, out) {  // последние out.length отсчётов
+  const L = ring.length, n = out.length;
+  for (let i = 0; i < n; i++) out[i] = ring[(wpos - n + i + L * 2) % L];
+}
+function pct(arr, q) { const v = Array.from(arr).filter(x => !isNaN(x)).sort((a, b) => a - b); return v.length ? v[Math.floor(q * (v.length - 1))] : NaN; }
+
+function processHops() {
+  while (written - processed >= HOP && written >= FFTN) {
+    processed += HOP;
+    const back = written - processed, buf = new Float32Array(FFTN), L = ring.length;
+    for (let i = 0; i < FFTN; i++) buf[i] = ring[(wpos - back - FFTN + i + L * 3) % L];
+    const p = fft1024(buf);
+    // RMS последних 512
+    let s2 = 0, zc = 0; for (let i = FFTN - 512; i < FFTN; i++) { s2 += buf[i] * buf[i]; if (i > FFTN - 512 && (buf[i] >= 0) !== (buf[i - 1] >= 0)) zc++; }
+    const lvl = 10 * Math.log10(s2 / 512 + 1e-14);
+    const ff = frameFeatures(p, FFTN);
+    H.lvl[hpos] = lvl; H.cen[hpos] = ff.centroid; BANDS.forEach((_, b) => H.bands[b][hpos] = ff.bands[b]);
+    const recent = []; for (let i = 0; i < 312; i++) recent.push(H.lvl[(hpos - i + HIST) % HIST]);
+    const floor = pct(recent, 0.10); H.floor[hpos] = floor;
+    hpos = (hpos + 1) % HIST;
+    // столбец спектрограммы: 256 полос по 31.25 Гц (усреднение пар бинов)
+    const g = sg.getContext('2d'); g.drawImage(sg, -1, 0);
+    const col = g.createImageData(1, 256), lo = hexRgb(css('--seq-lo')), hi = hexRgb(css('--seq-hi'));
+    for (let y = 0; y < 256; y++) {
+      const pw = (p[y * 2] + p[y * 2 + 1]) / 2, t = Math.max(0, Math.min(1, (db(pw) + 120) / 80));
+      const r = 255 - y - 1; // низкие частоты внизу
+      for (let c = 0; c < 3; c++) col.data[r * 4 + c] = lo[c] + (hi[c] - lo[c]) * t;
+      col.data[r * 4 + 3] = 255;
+    }
+    g.putImageData(col, HIST - 1, 0);
+    specAvg = specAvg ? specAvg.map((v, i) => 0.6 * v + 0.4 * p[i]) : p;
+    peakHold = peakHold ? peakHold.map((v, i) => Math.max(v * 0.985, p[i])) : p.slice();
+    let peak = 0; for (let i = FFTN - 512; i < FFTN; i++) peak = Math.max(peak, Math.abs(buf[i]));
+    live = {lvl, floor, snr: lvl - floor, vad: lvl > floor + 6, centroid: ff.centroid, flatness: ff.flatness,
+      zcr: zc / 511, peak: 20 * Math.log10(peak + 1e-9), bands: ff.bands};
+  }
+}
+
+// ================= рисование =================
+function axes(g, w, h, pad, yTicks, yFmt, xTicks) {
+  g.strokeStyle = css('--grid'); g.lineWidth = 1; g.fillStyle = css('--text-muted'); g.font = '10px ui-monospace, monospace';
+  yTicks.forEach(([v, y]) => { g.beginPath(); g.moveTo(pad.l, y); g.lineTo(w - pad.r, y); g.stroke(); g.fillText(yFmt(v), 2, y + 3); });
+  (xTicks || []).forEach(([lab, x]) => { g.fillText(lab, x - 8, h - 3); });
+}
+function drawWave() {
+  const [g, w, h] = fit($('cWave')); g.clearRect(0, 0, w, h);
+  const n = 2048, x = new Float32Array(n); sampleAt(0, x);
+  let m = 0.02; for (const v of x) m = Math.max(m, Math.abs(v));
+  const pad = {l: 34, r: 6}, mid = h / 2, sc = (h / 2 - 8) / m;
+  axes(g, w, h, pad, [[m, mid - m * sc], [0, mid], [-m, mid + m * sc]], v => (v === 0 ? '0' : (20 * Math.log10(Math.abs(v))).toFixed(0)));
+  g.strokeStyle = css('--series-1'); g.lineWidth = 1.5; g.beginPath();
+  for (let i = 0; i < n; i++) { const X = pad.l + (w - pad.l - pad.r) * i / (n - 1), Y = mid - x[i] * sc; i ? g.lineTo(X, Y) : g.moveTo(X, Y); }
+  g.stroke();
+  g.fillStyle = css('--text-muted'); g.fillText('шкала ±' + (20 * Math.log10(m)).toFixed(0) + ' дБFS (авто)', w - 150, 12);
+}
+const fLog = (f, w, pad) => pad.l + (w - pad.l - pad.r) * (Math.log10(f / 50) / Math.log10(8000 / 50));
+function drawSpec() {
+  const [g, w, h] = fit($('cSpec')); g.clearRect(0, 0, w, h);
+  if (!specAvg) return;
+  const pad = {l: 34, r: 6, t: 8, b: 16}, y = (d) => pad.t + (h - pad.t - pad.b) * (-20 - d) / 100;
+  BANDS.forEach(([lo, hi, name], b) => {
+    g.fillStyle = css(SER[b]); g.globalAlpha = 0.08; g.fillRect(fLog(lo, w, pad), pad.t, fLog(hi, w, pad) - fLog(lo, w, pad) - 2, h - pad.t - pad.b);
+    g.globalAlpha = 1;
+  });
+  axes(g, w, h, pad, [-20, -40, -60, -80, -100, -120].map(d => [d, y(d)]), v => v,
+    [[100, 'x'], [300], [1000], [3000], [8000]].map(([f]) => [f >= 1000 ? f / 1000 + 'k' : f, fLog(f, w, pad)]));
+  const plot = (arr, col, lw) => {
+    g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); let first = true;
+    for (let i = 2; i < arr.length; i++) { const f = i * RATE / FFTN; if (f < 50) continue; const X = fLog(f, w, pad), Y = y(db(arr[i]));
+      first ? g.moveTo(X, Y) : g.lineTo(X, Y); first = false; }
+    g.stroke();
+  };
+  plot(peakHold, css('--text-muted'), 1); plot(specAvg, css('--series-1'), 2);
+}
+function drawSgram() {
+  const [g, w, h] = fit($('cSgram')); g.imageSmoothingEnabled = false;
+  const pad = {l: 34, b: 14};
+  g.fillStyle = css('--surface-1'); g.fillRect(0, 0, w, h);
+  g.drawImage(sg, pad.l, 0, w - pad.l, h - pad.b);
+  g.fillStyle = css('--text-muted'); g.font = '10px ui-monospace, monospace';
+  [0, 2000, 4000, 6000, 8000].forEach(f => { const Y = (h - pad.b) * (1 - f / 8000); g.fillText(f / 1000 + 'k', 4, Math.max(9, Y + 3)); });
+  for (let s = 0; s <= 10; s += 2) { const X = pad.l + (w - pad.l) * (1 - s / 10); g.fillText(s ? '-' + s + ' с' : 'сейчас', Math.min(X - 10, w - 40), h - 2); }
+  BANDS.slice(1).forEach(([lo], b) => { const Y = (h - pad.b) * (1 - lo / 8000); g.strokeStyle = css(SER[b + 1]); g.globalAlpha = .5; g.setLineDash([3, 4]);
+    g.beginPath(); g.moveTo(pad.l, Y); g.lineTo(w, Y); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; });
+}
+function ordered(arr) { const out = new Float32Array(HIST); for (let i = 0; i < HIST; i++) out[i] = arr[(hpos + i) % HIST]; return out; }
+function lineChart(cid, series, yMin, yMax, opts) {
+  const [g, w, h] = fit($(cid)); g.clearRect(0, 0, w, h);
+  const pad = {l: 34, r: opts.endLabels ? 92 : 8, t: 8, b: 14}, N = series[0].data.length;
+  const X = (i) => pad.l + (w - pad.l - pad.r) * i / (N - 1), Y = (v) => pad.t + (h - pad.t - pad.b) * (yMax - v) / (yMax - yMin);
+  const ticks = []; for (let v = Math.ceil(yMax / 20) * 20; v >= yMin; v -= 20) ticks.push([v, Y(v)]);
+  axes(g, w, h, pad, ticks, v => v, opts.xTicks ? opts.xTicks(X) : []);
+  if (opts.shade) { g.fillStyle = css('--series-1'); g.globalAlpha = .13; opts.shade.forEach((on, i) => { if (on) g.fillRect(X(i), pad.t, Math.max(1, X(1) - X(0)), h - pad.t - pad.b); }); g.globalAlpha = 1; }
+  series.forEach(s => {
+    g.strokeStyle = s.color; g.lineWidth = s.width || 2; g.setLineDash(s.dash || []); g.beginPath(); let pen = false;
+    for (let i = 0; i < N; i++) { const v = s.data[i]; if (isNaN(v)) { pen = false; continue; } const y = Y(Math.max(yMin, Math.min(yMax, v))); pen ? g.lineTo(X(i), y) : g.moveTo(X(i), y); pen = true; }
+    g.stroke(); g.setLineDash([]);
+  });
+  if (opts.endLabels) {  // подписи у правого края, текст — цветом текста, марка — цветом серии
+    const ends = series.map(s => { let v = NaN; for (let i = N - 1; i >= 0 && isNaN(v); i--) v = s.data[i]; return {s, v}; }).filter(e => !isNaN(e.v)).sort((a, b) => Y(a.v) - Y(b.v));
+    let last = -99; g.font = '10px ui-monospace, monospace';
+    ends.forEach(e => { let y = Math.max(Y(e.v), last + 11); last = y; g.fillStyle = e.s.color; g.fillRect(w - pad.r + 4, y - 2, 6, 3);
+      g.fillStyle = css('--text-secondary'); g.fillText(e.s.short + ' ' + e.v.toFixed(0), w - pad.r + 12, y + 3); });
+  }
+  const cv = $(cid); cv._hover = {X, Y, N, pad, w, series, fmtX: opts.fmtX};
+  if (cv._hx != null) {  // перекрестие
+    const i = Math.round((cv._hx - pad.l) / (w - pad.l - pad.r) * (N - 1));
+    if (i >= 0 && i < N) { g.strokeStyle = css('--text-muted'); g.lineWidth = 1; g.beginPath(); g.moveTo(X(i), pad.t); g.lineTo(X(i), h - pad.b); g.stroke();
+      series.forEach(s => { const v = s.data[i]; if (!isNaN(v)) { g.fillStyle = s.color; g.beginPath(); g.arc(X(i), Y(v), 4, 0, 7); g.fill();
+        g.strokeStyle = css('--surface-1'); g.lineWidth = 2; g.stroke(); } }); }
+  }
+}
+function attachHover(cid, tipId) {
+  const cv = $(cid), tip = $(tipId);
+  cv.addEventListener('mousemove', (e) => {
+    const r = cv.getBoundingClientRect(); cv._hx = e.clientX - r.left; const hv = cv._hover; if (!hv) return;
+    const i = Math.round((cv._hx - hv.pad.l) / (hv.w - hv.pad.l - hv.pad.r) * (hv.N - 1));
+    if (i < 0 || i >= hv.N) { tip.style.display = 'none'; return; }
+    tip.innerHTML = `<div class="muted">${hv.fmtX(i)}</div>` + hv.series.map(s => `<div><span class="sw" style="background:${s.color}"></span>${s.name}: <b class="num">${isNaN(s.data[i]) ? '—' : s.data[i].toFixed(1)}</b> ${s.unit || 'дБ'}</div>`).join('');
+    tip.style.display = 'block'; tip.style.left = Math.min(cv._hx + 12, r.width - 190) + 'px'; tip.style.top = '8px';
+  });
+  cv.addEventListener('mouseleave', () => { cv._hx = null; tip.style.display = 'none'; });
+}
+const histX = (X) => [0, 2, 4, 6, 8, 10].map(s => [s ? '-' + s + 'с' : '0', X(HIST - 1 - s * RATE / HOP)]);
+const histFmt = (i) => `${((i - HIST + 1) * HOP / RATE).toFixed(2)} с`;
+function drawLevel() {
+  const lv = ordered(H.lvl), fl = ordered(H.floor), shade = Array.from(lv).map((v, i) => v > fl[i] + 6);
+  lineChart('cLevel', [{name: 'уровень', data: lv, color: css('--series-1')}, {name: 'шумовой пол', data: fl, color: css('--text-muted'), width: 1.5, dash: [4, 4]}],
+    -100, -10, {shade, xTicks: histX, fmtX: histFmt});
+}
+function drawBands() {
+  lineChart('cBands', BANDS.map(([, , name], b) => ({name, short: name.replace(' Гц', '').replace(' кГц', 'k'), data: ordered(H.bands[b]), color: css(SER[b])})),
+    -110, -10, {endLabels: true, xTicks: histX, fmtX: histFmt});
+}
+// лёгкий канал сглаживания цифр на плитках
+const smooth = {};
+function sm(k, v, a = 0.25) { if (v == null || isNaN(v)) return NaN; smooth[k] = smooth[k] == null || isNaN(smooth[k]) ? v : smooth[k] * (1 - a) + v * a; return smooth[k]; }
+function tile(k, v, u, title) { return `<div class="tile" title="${esc(title || '')}"><div class="k">${k}</div><div class="v num">${v}</div><div class="u">${u}</div></div>`; }
+function drawTiles() {
+  const L = live, f1 = (v) => isNaN(v) ? '—' : v.toFixed(1), f0 = (v) => isNaN(v) ? '—' : v.toFixed(0);
+  const on = st.recording;
+  $('tiles').innerHTML = [
+    tile('Уровень', on ? f1(sm('l', L.lvl)) : '—', 'дБFS, RMS 32 мс'),
+    tile('Пик', on ? f1(sm('p', L.peak, .5)) : '—', 'дБFS'),
+    tile('Шумовой пол', on ? f1(L.floor) : '—', 'дБFS, p10 за 5 с'),
+    tile('SNR сейчас', on ? f1(sm('s', L.snr)) : '—', 'дБ над полом'),
+    tile('Активность', on ? (L.vad ? '● голос' : '○ тишина') : '—', 'пол + 6 дБ'),
+    tile('Центроид', on ? f0(sm('c', L.centroid)) : '—', 'Гц — «центр тяжести» спектра', 'шёпот — выше, голос — ниже'),
+    tile('Плоскость', on ? (sm('f', L.flatness) || 0).toFixed(3) : '—', '0 тон … 1 шум', 'шёпот ближе к шуму'),
+    tile('ZCR', on ? (sm('z', L.zcr) || 0).toFixed(3) : '—', 'пересечений нуля / отсч.'),
+    tile('Пакеты/с', on ? f0(st.pps) : '—', 'норма ≈133 (16 кГц / 120)'),
+    tile('Потери', on ? `${st.missing || 0}` : '—', `из ${st.packets || 0} · дубл. ${st.dups || 0}`),
+    `<div class="tile" style="${on && performance.now() - clipRecent < 1500 ? 'border-color:var(--rec)' : ''}"><div class="k">Клиппинг</div><div class="v num" style="${on && clipCount ? 'color:var(--rec)' : ''}">${on ? (clipCount ? '⚠ ' + clipCount : '0') : '—'}</div><div class="u">${on && clipCount ? 'перегруз — снизьте усиление' : 'отсчётов в потолок'}</div></div>`,
+    tile('Связь', st.connected ? `MTU ${st.mtu || '—'}` : '—', st.device || ''),
+  ].join('');
+}
+function frame() {
+  if (st.recording) processHops();
+  drawWave(); drawSpec(); drawSgram(); drawLevel(); drawBands(); drawTiles();
+  requestAnimationFrame(frame);
+}
+
+// ================= после записи: разбор =================
+function parseWav(buf) {
+  const dv = new DataView(buf); let off = 12, rate = 16000;
+  while (off < dv.byteLength - 8) {
+    const id = String.fromCharCode(...new Uint8Array(buf, off, 4)), sz = dv.getUint32(off + 4, true);
+    if (id === 'fmt ') rate = dv.getUint32(off + 12, true);
+    if (id === 'data') return {rate, x: new Int16Array(buf.slice(off + 8, off + 8 + sz))};
+    off += 8 + sz + (sz & 1);
+  }
+  return null;
+}
+function wordsOf(m) { const w = []; ((m.asr && m.asr.segments) || []).forEach(s => (s.words || []).forEach(x => w.push(x))); return w; }
+function norm(t) { return String(t || '').toLowerCase().replace(/ё/g, 'е').replace(/[^\p{L}\p{N}\s-]/gu, ' ').split(/\s+/).filter(Boolean); }
+function lev(a, b) { const d = Array.from({length: a.length + 1}, (_, i) => [i, ...Array(b.length).fill(0)]); for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; }
+function wer(m) { if (!m.note || !m.asr) return null; const r = norm(m.note), h = norm(m.text); if (!r.length) return null;
+  const rc = r.join(' ').split(''), hc = h.join(' ').split(''); return {wer: lev(r, h) / r.length, cer: lev(rc, hc) / rc.length}; }
+
+async function analyzeCard(r, el) {
+  if (!r.wav || el._done) return; el._done = true;
+  const w = parseWav(await (await fetch(r.wav)).arrayBuffer()); if (!w) return;
+  // тот же ВЧ-фильтр ~60 Гц, что и в живом режиме: убирает стартовую раскачку PDM и дрейф
+  const x = new Float32Array(w.x.length); { let pi = 0, po = 0; for (let i = 0; i < x.length; i++) { const v = w.x[i] / 32768; po = 0.9767 * (po + v - pi); pi = v; x[i] = po; } }
+  x.fill(0, 0, Math.min(x.length, 1600));  // первые 100 мс — переходный процесс фильтра
+  const n = 512, hop = 256, F = Math.max(1, Math.floor((x.length - n) / hop) + 1);
+  const cv = el.querySelector('.fsg'), lvlCv = el.querySelector('.flv');
+  const img = document.createElement('canvas'); img.width = F; img.height = 256; const g = img.getContext('2d'), id = g.createImageData(F, 256);
+  const lo = hexRgb(css('--seq-lo')), hi = hexRgb(css('--seq-hi')), lvl = new Float32Array(F);
+  for (let f = 0; f < F; f++) {
+    const fr = x.subarray(f * hop, f * hop + n); const p = fft512(fr);
+    let s2 = 0; for (const v of fr) s2 += v * v; lvl[f] = 10 * Math.log10(s2 / n + 1e-14);
+    for (let y = 0; y < 256; y++) { const t = Math.max(0, Math.min(1, (db(p[y]) + 120) / 80)), r0 = (255 - y) * F + f;
+      for (let c = 0; c < 3; c++) id.data[r0 * 4 + c] = lo[c] + (hi[c] - lo[c]) * t; id.data[r0 * 4 + 3] = 255; }
+  }
+  g.putImageData(id, 0, 0);
+  const dur = x.length / w.rate, words = wordsOf(r.meta), audio = el.querySelector('audio');
+  const floor = pct(lvl, 0.10);
+  const draw = () => {
+    const [c, W, Hh] = fit(cv), pad = {l: 34, b: 14};
+    c.imageSmoothingEnabled = false; c.fillStyle = css('--surface-1'); c.fillRect(0, 0, W, Hh);
+    c.drawImage(img, pad.l, 0, W - pad.l, Hh - pad.b);
+    c.font = '10px ui-monospace, monospace'; c.fillStyle = css('--text-muted');
+    [0, 4000, 8000].forEach(f => c.fillText(f / 1000 + 'k', 4, Math.max(9, (Hh - pad.b) * (1 - f / 8000) + 3)));
+    const tx = (t) => pad.l + (W - pad.l) * t / dur;
+    for (let t = 0; t <= dur; t += Math.max(1, Math.round(dur / 10))) c.fillText(t + 'с', tx(t) - 6, Hh - 2);
+    words.forEach(wd => { const a = tx(wd.start), b = tx(wd.end); c.fillStyle = css('--surface-1'); c.globalAlpha = .82; c.fillRect(a, 2, Math.max(2, b - a), 15); c.globalAlpha = 1;
+      c.strokeStyle = (wd.confidence ?? 1) < .6 ? css('--warn') : css('--text-secondary'); c.strokeRect(a, 2, Math.max(2, b - a), 15);
+      c.fillStyle = css('--text-primary'); c.fillText(wd.word, a + 2, 13); });
+    if (audio && !audio.paused || audio.currentTime > 0) { const X = tx(audio.currentTime); c.strokeStyle = css('--rec'); c.lineWidth = 2; c.beginPath(); c.moveTo(X, 0); c.lineTo(X, Hh - pad.b); c.stroke(); }
+    const fl = new Float32Array(F).fill(floor), shade = Array.from(lvl).map(v => v > floor + 6);
+    lineChart(lvlCv.id, [{name: 'уровень', data: lvl, color: css('--series-1')}, {name: 'шумовой пол', data: fl, color: css('--text-muted'), width: 1.5, dash: [4, 4]}],
+      -100, -10, {shade, fmtX: i => (i * hop / w.rate).toFixed(2) + ' с', xTicks: X => { const o = []; for (let t = 0; t <= dur; t += Math.max(1, Math.round(dur / 10))) o.push([t + 'с', X(t * w.rate / hop)]); return o; }});
+  };
+  draw(); attachHover(lvlCv.id, lvlCv.id + 'tip');
+  lvlCv.addEventListener('mousemove', draw);
+  audio && audio.addEventListener('timeupdate', draw);
+  let raf; audio && audio.addEventListener('play', () => { const loop = () => { draw(); if (!audio.paused) raf = requestAnimationFrame(loop); }; loop(); });
+  cv.addEventListener('click', (e) => { const r0 = cv.getBoundingClientRect(); const t = (e.clientX - r0.left - 34) / (r0.width - 34) * dur; if (audio && t >= 0) { audio.currentTime = t; audio.play(); } });
+  window.addEventListener('resize', draw);
+}
+
+function featBlock(f) {
+  if (!f || f.error) return '';
+  const row = (k, v) => `<div><span class="muted">${k}</span><b class="num">${v}</b></div>`;
+  const bars = (f.bands || []).map((b, i) => {
+    const wpx = Math.max(2, Math.min(100, b.snr_db / 40 * 100));
+    return `<div style="display:flex;align-items:center;gap:6px;font-size:12px"><span style="width:92px" class="muted">${b.band}</span>
+      <span style="flex:1;background:var(--grid);border-radius:4px;height:10px;position:relative"><span style="position:absolute;left:0;top:0;bottom:0;width:${wpx}%;background:var(${SER[i]});border-radius:0 4px 4px 0"></span></span>
+      <b class="num" style="width:62px;text-align:right">${b.snr_db.toFixed(1)} дБ</b><span class="muted num" style="width:48px;text-align:right">${(b.share * 100).toFixed(0)}%</span></div>`; }).join('');
+  return `<details open><summary>Признаки и SNR по полосам</summary>
+    <div class="feat">${row('пол', f.floor_dbfs + ' дБFS')}${row('активный уровень', f.active_dbfs + ' дБFS')}${row('SNR (p95−p10)', f.snr_db + ' дБ')}
+      ${row('активность', (f.vad_frac * 100).toFixed(0) + ' %')}${row('центроид', f.centroid_hz + ' Гц')}${row('rolloff 85%', f.rolloff85_hz + ' Гц')}
+      ${row('плоскость', f.flatness)}${row('ZCR', f.zcr)}${row('пик', f.peak_dbfs + ' дБFS')}${row('клиппинг', f.clipped + ' отсч.')}</div>
+    <div style="margin-top:8px" class="muted">SNR полосы: энергия в активных кадрах / в тихих · справа — доля энергии</div>
+    <div style="margin-top:4px;display:grid;gap:4px">${bars}</div></details>`;
+}
+function resultCard(r) {
+  const m = r.meta || {}, ok = m.integrity === 'ok', key = 'r_' + r.name.replace(/[^\w]/g, '_'), wr = wer(m);
+  const words = wordsOf(m).map(w => `<span class="w ${(w.confidence ?? 1) < .6 ? 'low' : ''}" title="уверенность ${(w.confidence ?? 0).toFixed(2)} · ${esc(w.language || '')} · ${(+w.start).toFixed(2)}–${(+w.end).toFixed(2)} с">${esc(w.word)}</span>`).join(' ');
+  let text;
+  if (m.asr_error) text = `<div class="muted">Распознавание: ошибка — ${esc(m.asr_error)}</div>`;
+  else if (m.asr) text = `<div class="text">${words || esc(m.text) || '<span class="muted">(текст не распознан)</span>'}</div>
+     <div class="muted">язык: ${esc(m.asr.language || '—')} · волнистое подчёркивание — уверенность &lt; 0.6${wr ? ` · <b>WER ${(wr.wer * 100).toFixed(0)}%</b>, CER ${(wr.cer * 100).toFixed(0)}% против «${esc(m.note)}»` : ''}</div>`;
+  else if (r.wav) text = `<div class="muted">Распознаю…</div>`; else text = '';
+  return `<div class="card" id="${key}">
+    <div class="row"><b>${esc(m.test_title || m.test)}</b>
+      <span class="badge ${ok ? 'good' : 'bad'}">${ok ? '✓ без потерь' : '✕ потери: ' + (m.packets_missing ?? '?')}</span>
+      ${(m.features && m.features.clipped) ? `<span class="badge bad">⚠ клиппинг ${m.features.clipped} отсч.</span>` : ''}
+      <span class="muted mono">${esc(r.name)} · ${m.audio_s ?? 0} с · усиление ${m.gain_db >= 0 ? '+' : ''}${m.gain_db} дБ · ${esc(m.fw || '')}</span></div>
+    ${m.note ? `<div class="muted">Говорил: «${esc(m.note)}»</div>` : ''}
+    ${text}
+    ${r.wav ? `<audio controls preload="none" src="${r.wav}"></audio>
+      <div class="plot"><canvas class="fsg" height="170" title="клик — перейти к моменту"></canvas></div>
+      <div class="plot" style="margin-top:6px"><canvas class="flv" id="${key}lv" height="120"></canvas><div class="tip" id="${key}lvtip"></div></div>` : ''}
+    ${featBlock(m.features)}
+  </div>`;
+}
+function showResult(r) {
+  const key = 'r_' + r.name.replace(/[^\w]/g, '_'), old = document.getElementById(key);
+  const i = records.findIndex(x => x.name === r.name); if (i >= 0) records[i] = r; else records.unshift(r);
+  if (old) old.outerHTML = resultCard(r); else $('results').insertAdjacentHTML('afterbegin', resultCard(r));
+  analyzeCard(r, document.getElementById(key)); renderCmp(); clearTimeout(window._flr); window._flr = setTimeout(fillLabRecs, 300);
+}
+function renderCmp() {
+  const head = ['Запись', 'Тест', 'с', 'Потери', 'Пол', 'Актив.', 'SNR', 'VAD %', 'Центроид', 'Плоск.', 'ZCR', ...BANDS.map(b => 'SNR ' + b[2].replace(' Гц', '').replace(' кГц', 'k')), 'WER', 'Текст'];
+  const rows = records.map(r => { const m = r.meta || {}, f = m.features || {}, wr = wer(m), b = f.bands || [];
+    return [r.name.split('/')[1] || r.name, (m.test || '').replace(/_/g, ' '), m.audio_s, m.packets_missing ?? '', f.floor_dbfs, f.active_dbfs, f.snr_db,
+      f.vad_frac != null ? (f.vad_frac * 100).toFixed(0) : '', f.centroid_hz, f.flatness, f.zcr, ...BANDS.map((_, i) => b[i] ? b[i].snr_db : ''),
+      wr ? (wr.wer * 100).toFixed(0) + '%' : '', m.text ?? (m.asr_error ? 'ошибка' : '')]; });
+  $('cmp').innerHTML = `<tr>${head.map((h, i) => `<th class="${i < 2 || i === head.length - 1 ? 'l' : ''}">${h}</th>`).join('')}</tr>` +
+    rows.map((r, k) => `<tr data-k="${k}">${r.map((v, i) => `<td class="${i < 2 ? 'l' : i === r.length - 1 ? 'txt' : 'num'}">${esc(v ?? '')}</td>`).join('')}</tr>`).join('');
+  $('cmp').querySelectorAll('tr[data-k]').forEach(tr => tr.onclick = () => document.getElementById('r_' + records[+tr.dataset.k].name.replace(/[^\w]/g, '_'))?.scrollIntoView({behavior: 'smooth'}));
+  $('cmp')._rows = [head, ...rows];
+}
+$('btnCsv').onclick = () => { const rows = $('cmp')._rows || []; const csv = rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + csv], {type: 'text/csv'})); a.download = 'umit_voice_compare.csv'; a.click(); };
+
+
+// ================= суфлёр и лаборатория =================
+let lab = {defaults: {}, presets: {}, phrases: []}, labParams = {};
+const SLIDERS = [
+  ['declick', 'Антищелчки (зубы/язык)', 0, 1, 0.05], ['hpf_hz', 'Срез низких, Гц', 0, 400, 10], ['denoise', 'Шумоподавление', 0, 1, 0.05], ['noise_pct', 'Профиль шума: тихие кадры, %', 5, 40, 1],
+  ['tilt_db_oct', 'Подъём ВЧ, дБ/окт', 0, 12, 0.5], ['tilt_pivot_hz', 'Подъём от, Гц', 200, 2000, 50], ['tilt_max_db', 'Подъём макс, дБ', 0, 36, 1],
+  ['lpf_hz', 'Срез высоких, Гц', 2000, 8000, 100], ['agc_db', 'Выравнивание громкости, дБ', 0, 24, 1]];
+function renderSliders() {
+  $('labSliders').innerHTML = SLIDERS.map(([k, t, a, b, st]) => `<div style="display:block;border:0">
+    <span class="muted">${t}: <b class="num" id="v_${k}">${labParams[k]}</b></span>
+    <input type="range" style="width:100%" min="${a}" max="${b}" step="${st}" value="${labParams[k]}" data-k="${k}"></div>`).join('');
+  $('labSliders').querySelectorAll('input[type=range]').forEach(r => r.oninput = () => { labParams[r.dataset.k] = +r.value; $('v_' + r.dataset.k).textContent = r.value; });
+}
+function setPreset(name) { labParams = Object.assign({}, lab.defaults, lab.presets[name] || {}); renderSliders(); }
+function labRecName() { return $('labRec').value; }
+function fillLabRecs() {
+  const cur = $('labRec').value;
+  $('labRec').innerHTML = records.filter(r => r.wav).map(r => { const m = r.meta || {};
+    return `<option value="${esc(r.name)}">${esc(r.name)} · ${esc((m.test || '').replace(/_/g, ' '))} · ${m.audio_s ?? ''} с${m.note ? ' · «' + esc(m.note.slice(0, 30)) + '»' : ''}</option>`; }).join('');
+  if (cur && records.some(r => r.name === cur)) $('labRec').value = cur;
+  onLabRec();
+}
+function onLabRec() {
+  const r = records.find(x => x.name === labRecName()); if (!r) return;
+  $('labRef').value = (r.meta && r.meta.note) || '';
+  $('labA0').src = r.wav; drawSpectroUrl(r.wav, $('labS0'));
+  const f = (r.meta || {}).features; $('labF0').textContent = f ? `пол ${f.floor_dbfs} дБFS · SNR ${f.snr_db} дБ · центроид ${f.centroid_hz} Гц` : '';
+}
+async function drawSpectroUrl(url, cv) {
+  const w = parseWav(await (await fetch(url)).arrayBuffer()); if (!w) return;
+  const n = 512, hop = 256, x = Float32Array.from(w.x, v => v / 32768), F = Math.max(1, Math.floor((x.length - n) / hop) + 1);
+  const img = document.createElement('canvas'); img.width = F; img.height = 256; const g = img.getContext('2d'), id = g.createImageData(F, 256);
+  const lo = hexRgb(css('--seq-lo')), hi = hexRgb(css('--seq-hi'));
+  for (let f = 0; f < F; f++) { const p = fft512(x.subarray(f * hop, f * hop + n));
+    for (let y = 0; y < 256; y++) { const t = Math.max(0, Math.min(1, (db(p[y]) + 120) / 80)), r0 = (255 - y) * F + f;
+      for (let c = 0; c < 3; c++) id.data[r0 * 4 + c] = lo[c] + (hi[c] - lo[c]) * t; id.data[r0 * 4 + 3] = 255; } }
+  g.putImageData(id, 0, 0);
+  const [c, W, Hh] = fit(cv); c.imageSmoothingEnabled = false; c.fillStyle = css('--surface-1'); c.fillRect(0, 0, W, Hh);
+  c.drawImage(img, 30, 0, W - 30, Hh - 12); c.font = '10px ui-monospace, monospace'; c.fillStyle = css('--text-muted');
+  [0, 4000, 8000].forEach(f => c.fillText(f / 1000 + 'k', 2, Math.max(9, (Hh - 12) * (1 - f / 8000) + 3)));
+  const dur = x.length / w.rate; for (let t = 0; t <= dur; t += Math.max(1, Math.round(dur / 8))) c.fillText(t + 'с', 30 + (W - 30) * t / dur - 6, Hh - 1);
+}
+async function labPost(path, body) { const r = await fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)}); return r.json(); }
+function scoreTxt(s) { return s ? `WER <b class="num">${(s.wer * 100).toFixed(0)}%</b> · CER ${(s.cer * 100).toFixed(0)}%` : '<span class="muted">нет эталона</span>'; }
+function asrLine(name, r) { if (!r) return ''; if (r.error) return `<div><b>${name}:</b> <span class="muted">ошибка — ${esc(r.error)}</span></div>`;
+  return `<div><b>${name}:</b> «${esc(r.text) || '<span class="muted">пусто</span>'}» · ${scoreTxt(r.score)}${r.no_speech != null ? ` · «нет речи» ${r.no_speech}` : ''}</div>`; }
+$('labPreset').onchange = () => setPreset($('labPreset').value);
+$('labRec').onchange = onLabRec;
+$('labSaveRef').onclick = async () => { const r = await labPost('/api/note', {name: labRecName(), note: $('labRef').value});
+  if (r.ok) { const rec = records.find(x => x.name === labRecName()); if (rec) rec.meta.note = $('labRef').value; log('Эталон сохранён'); renderCmp(); } };
+$('labApply').onclick = async () => { $('labF1').textContent = 'очищаю…';
+  const r = await labPost('/api/lab/clean', {name: labRecName(), params: labParams});
+  $('labA1').src = r.wav; $('labA1').play().catch(() => {}); drawSpectroUrl(r.wav, $('labS1'));
+  const f = r.features; $('labF1').textContent = `пол ${f.floor_dbfs} дБFS · SNR ${f.snr_db} дБ · центроид ${f.centroid_hz} Гц · шумовых кадров ${r.noise_frames ?? '—'} · щелчков подавлено ${r.clicks ?? '—'}`; };
+async function labAsr(engine) { $('labAsr').innerHTML = `<div class="muted">распознаю (${engine})…</div>`;
+  const r = await labPost('/api/lab/asr', {name: labRecName(), params: labParams, engines: [engine]});
+  $('labAsr').innerHTML = `<div class="muted">эталон: «${esc(r.ref || '—')}»</div>` + asrLine('NCSpeech', r.ncspeech) + asrLine('Whisper', r.whisper); }
+$('labNcs').onclick = () => labAsr('ncspeech');
+$('labWh').onclick = () => labAsr('whisper');
+$('labAuto').onclick = async () => {
+  const engines = ['ncspeech'].concat($('labAutoWh').checked ? ['whisper'] : []);
+  $('labTable').innerHTML = '<tr><td class="l muted">автоподбор идёт — прогресс в журнале…</td></tr>';
+  const r = await labPost('/api/lab/autotune', {name: labRecName(), engines});
+  if (!r.ok) { $('labTable').innerHTML = `<tr><td class="l">${esc(r.error)}</td></tr>`; return; }
+  const best = (row) => Math.min(...engines.map(e => row[e] && row[e].score ? row[e].score.wer : 9));
+  const rows = r.rows.sort((a, b) => best(a) - best(b));
+  $('labTable').innerHTML = `<tr><th class="l">Пресет</th>${engines.map(e => `<th>WER ${e}</th><th class="l">текст ${e}</th>`).join('')}<th></th></tr>` +
+    rows.map((row, i) => `<tr><td class="l">${i === 0 ? '★ ' : ''}${esc(row.preset)}</td>${engines.map(e => { const x = row[e] || {};
+      return `<td class="num">${x.score ? (x.score.wer * 100).toFixed(0) + '%' : '—'}</td><td class="txt">${esc(x.text ?? x.error ?? '')}</td>`; }).join('')}
+      <td><button data-p="${esc(row.preset)}">применить</button></td></tr>`).join('');
+  $('labTable').querySelectorAll('button[data-p]').forEach(b => b.onclick = () => { $('labPreset').value = b.dataset.p; setPreset(b.dataset.p); $('labApply').click(); });
+};
+fetch('/api/lab').then(r => r.json()).then(m => {
+  lab = m; $('labPreset').innerHTML = Object.keys(m.presets).map(k => `<option>${esc(k)}</option>`).join('');
+  $('labPreset').value = 'фильтр 80–7600'; setPreset('фильтр 80–7600');
+  $('phrases').innerHTML = m.phrases.map(t => `<button class="ph">${esc(t)}</button>`).join('');
+  $('phrases').querySelectorAll('button.ph').forEach(b => b.onclick = () => { $('note').value = b.textContent;
+    $('phrases').querySelectorAll('button.ph').forEach(x => x.style.borderColor = ''); b.style.borderColor = 'var(--accent)'; log('Фраза: «' + b.textContent + '»'); });
+});
+
+// ================= живое распознавание =================
+function onRecog(m) {
+  const card = $('recogCard'); card.style.display = 'block';
+  if (m.stage === 'start') { $('recogList').innerHTML = ''; $('recogBig').textContent = '';
+    $('recogStage').innerHTML = `Кладите капу в рот. Будет ${m.n} бипов — после каждого скажите любую фразу: <b>${m.phrases.map(esc).join(' · ')}</b>`;
+    card.scrollIntoView({behavior: 'smooth'}); }
+  else if (m.stage === 'speak') { $('recogStage').textContent = `Бип ${m.i} из ${m.n} — говорите!`; $('recogBig').textContent = '🎙'; }
+  else if (m.stage === 'fetch') { $('recogStage').textContent = 'Стоп. Забираю запись из капы и распознаю…'; $('recogBig').textContent = '…'; }
+  else if (m.stage === 'result') {
+    const [t, p] = m.top[0];
+    $('recogBig').textContent = `«${t}»`;
+    $('recogStage').textContent = `Фраза ${m.i} из ${m.n}`;
+    $('recogList').insertAdjacentHTML('beforeend', `<div class="row" style="font-size:16px;margin:4px 0"><b class="num">${m.i}.</b>
+      <b>«${esc(t)}»</b><span class="badge">${(p * 100).toFixed(0)}%</span>
+      <span class="muted">затем: ${m.top.slice(1).map(x => `«${esc(x[0])}» ${(x[1] * 100).toFixed(0)}%`).join(', ')}</span></div>`);
+  }
+  else if (m.stage === 'done') { $('recogStage').textContent = 'Готово. Скажите в чате, что вы говорили на самом деле — посчитаем точность.'; }
+  else if (m.stage === 'error') { $('recogStage').textContent = '⚠️ ' + (m.text || 'ошибка'); }
+}
+
+// ================= состояние и управление =================
+function renderTests() {
+  const box = $('tests'); box.innerHTML = '';
+  Object.entries(tests).forEach(([k, v], i) => { box.insertAdjacentHTML('beforeend', `<label><input type="radio" name="test" value="${k}" ${i === 0 ? 'checked' : ''}>${esc(v)}</label>`); });
+  box.onchange = () => { const t = document.querySelector('input[name=test]:checked').value; $('gain').value = t === 't3_mouth_whisper' ? '60' : (t === 'free' ? '40' : '20'); };
+  box.onchange();
+}
+function renderState() {
+  $('dot').className = 'dot' + (st.connected ? ' on' : ''); $('conn').textContent = st.busy ? 'Поиск…' : (st.connected ? 'Капа подключена' : 'Не подключено');
+  $('fw').textContent = st.connected ? `fw ${st.fw || ''} · ${st.address || ''}` : '';
+  $('btnConnect').disabled = st.connected || st.busy; $('btnDisconnect').disabled = !st.connected;
+  $('btnRec').disabled = !st.connected || (st.recording && !st.save); $('btnMon').disabled = !st.connected || (st.recording && st.save);
+  $('btnRec').textContent = st.recording && st.save ? '■ Стоп' : '● Запись'; $('btnMon').textContent = st.recording && !st.save ? '■ Стоп монитор' : '◎ Монитор';
+  $('recDot').className = 'dot' + (st.recording ? ' rec' : ''); $('keyWarn').style.display = st.has_key === false ? 'inline' : 'none';
+  $('timer').textContent = st.recording ? (st.seconds || 0).toFixed(1) + ' с' : '0.0 с';
+  const fj = st.flash_phase;
+  $('btnFlash').disabled = !st.connected && !fj || st.recording || !!fj;
+  $('btnFlash').textContent = !fj ? '⬇ Во рту: запись в капу' : fj === 'delay' ? `положите капу в рот… ${Math.max(0, st.flash_in).toFixed(0)}` :
+    fj === 'recording' ? `● говорите — капа пишет ${Math.max(0, st.flash_left).toFixed(0)} с` : '⇣ выньте капу — забираю запись…';
+  if (fj) { $('recDot').className = 'dot rec'; }
+}
+function resetLive() { clipCount = 0; clipRecent = 0; lastSeq = -1; written = 0; processed = 0; wpos = 0; ring.fill(0); hpos = 0; Object.values(H).forEach(a => Array.isArray(a) ? a.forEach(x => x.fill(NaN)) : a.fill(NaN));
+  peakHold = null; specAvg = null; const g = sg.getContext('2d'); g.fillStyle = css('--seq-lo'); g.fillRect(0, 0, sg.width, sg.height); }
+async function startStop(save) {
+  if (st.recording) { await api('stop'); return; }
+  const test = document.querySelector('input[name=test]:checked')?.value || 'free';
+  resetLive();
+  const r = await api('start', {test, gain: +$('gain').value, note: $('note').value, save});
+  if (r.ok) log((save ? 'Запись: ' : 'Монитор: ') + (tests[test] || test));
+}
+$('btnRec').onclick = () => startStop(true);
+$('btnMon').onclick = () => startStop(false);
+$('btnFlash').onclick = async () => {
+  const test = document.querySelector('input[name=test]:checked')?.value || 't2_mouth_voice';
+  const r = await api('flash', {test, gain: +$('gain').value, note: $('note').value, ms: +$('flashMs').value, delay_ms: 6000});
+  if (r.ok) log('Запись в капу: через 6 с — положите капу в рот, говорите после «говорите»');
+};
+$('btnConnect').onclick = () => api('connect');
+$('btnDisconnect').onclick = () => api('disconnect');
+$('legBands').innerHTML = BANDS.map((b, i) => `<span><span class="sw" style="background:var(${SER[i]})"></span>${b[2]}</span>`).join('');
+attachHover('cLevel', 'tipLevel'); attachHover('cBands', 'tipBands');
+$('cSpec').addEventListener('mousemove', (e) => { const r = $('cSpec').getBoundingClientRect(), x = e.clientX - r.left, pad = {l: 34, r: 6};
+  const f = 50 * Math.pow(8000 / 50, (x - pad.l) / (r.width - pad.l - pad.r)); if (!specAvg || f < 50 || f > 8000) { $('tipSpec').style.display = 'none'; return; }
+  const i = Math.round(f * FFTN / RATE); $('tipSpec').innerHTML = `<b class="num">${f.toFixed(0)} Гц</b><div>сейчас: <b class="num">${db(specAvg[i]).toFixed(1)}</b> дБ</div><div>пик: <b class="num">${db(peakHold[i]).toFixed(1)}</b> дБ</div>`;
+  $('tipSpec').style.display = 'block'; $('tipSpec').style.left = Math.min(x + 12, r.width - 140) + 'px'; $('tipSpec').style.top = '8px'; });
+$('cSpec').addEventListener('mouseleave', () => $('tipSpec').style.display = 'none');
+
+function connectWs() {
+  const ws = new WebSocket(`ws://${location.host}/ws`); ws.binaryType = 'arraybuffer';
+  ws.onmessage = (e) => {
+    if (e.data instanceof ArrayBuffer) { onAudio(e.data); return; }
+    const m = JSON.parse(e.data);
+    if (m.type === 'state') { st = m; renderState(); }
+    else if (m.type === 'tests') { tests = m.tests; renderTests(); }
+    else if (m.type === 'log') log(m.text);
+    else if (m.type === 'result') showResult(m);
+    else if (m.type === 'recog') onRecog(m);
+  };
+  ws.onclose = () => { log('Нет связи с сервером, переподключаюсь…'); setTimeout(connectWs, 1500); };
+}
+resetLive();
+fetch('/api/recordings').then(r => r.json()).then(items => items.slice(0, 30).reverse().forEach(showResult));
+connectWs(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>

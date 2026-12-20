@@ -1,0 +1,165 @@
+# Úmit Silent Pay — talk and pay with your mouth closed
+
+> **Two people. Two smart mouthguards. No phones out, nothing on camera.**
+> You whisper *“hello”* inside your mouth — your friend hears *“hello”* in one earbud.
+> They whisper *“send five dollars”* — you hear the request, whisper *“yes”* —
+> a **shielded Zcash transaction** carries the money and an **encrypted, steganographically hidden memo**.
+> An observer sees two people sitting quietly. The chain sees a shielded note. Nobody else sees anything.
+
+Category: **II — Identity, Access & Communication** · Zcash Build Weekend Kazakhstan, Dec 19–20 2026
+Network: **Zcash testnet (NU8, branch `42e13092`)** · Wallet engine: **zingolib** · Hardware: **Seeed XIAO nRF52840 Sense** in a custom mouthguard
+
+---
+
+## 1. Team
+
+| | |
+|---|---|
+| **Kanat Tazhikhan** (GitHub [Kanat06](https://github.com/Kanat06)) | founder of the Úmit mouthguard project (assistive tongue/head interface, AICA Awards 2025 “Best AI startup”), hardware, firmware testing, data collection, demo |
+| AI pair-programmer | Claude (Anthropic) — most of the code in this repo was written with AI assistance and reviewed/run by Kanat; see §8 |
+
+License: **to be chosen by the author before public release** (all rights reserved until then). Third-party components keep their own licenses (§8).
+
+---
+
+## 2. The problem
+
+Privacy now dies **before** the blockchain:
+
+* **Input leaks.** Cameras plus multimodal AI read lips, screens, finger movements and handwriting. Typing a message or approving a payment on a phone is visible.
+* **Metadata leaks.** Messengers show *that* two people talk, when, and how much. Payment apps show who paid whom.
+* **Coercion.** A phone or hardware wallet can be taken away; a request for help can be seen.
+
+## 3. The idea
+
+A mouthguard is the most private input device a human can wear: **invisible, hands-free, and physically attached to the person.**
+Úmit Silent Pay turns two mouthguards into a private, silent channel for **short messages and payments**, with Zcash as the trust-minimised, server-less layer for value and delivery receipts.
+
+```
+ PERSON A                                   HUB (pocket device; laptop today)                      PERSON B
+ ┌───────────────┐  BLE (records to own     ┌───────────────────────────────────────────────┐     ┌──────────────┐
+ │ mouthguard A  │  flash, CRC-checked) ──▶ │ 1 recognise phrase (personal model, offline)  │ ──▶ │ earbud R:    │
+ │ mic in mouth  │                          │ 2 seal: ChaCha20-Poly1305 (pair key)          │     │ “hello”      │
+ │ nRF52840 BLE  │                          │ 3 hide: zero-width stego in an innocent cover │     └──────────────┘
+ └───────────────┘                          │ 4 Zcash: shielded tx, memo = cover+secret     │
+                                            │   amount ≡ phrase id (2nd covert channel)     │──▶ Zcash testnet
+ earbud L: “Friend asks for five dollars.   │ 5 “send five dollars” → spoken confirmation   │    (shielded pool,
+            Say yes to send.”  ◀─────────── │   → real shielded payment + receipt           │     TXID on chain)
+                                            └───────────────────────────────────────────────┘
+```
+
+### What each layer hides
+
+| Layer | Hides | From whom |
+|---|---|---|
+| Mouthguard input (mouth closed, no screen) | *what* you say/approve | cameras, people nearby, lip-reading AI |
+| Earbud output (one ear per person) | what you receive | cameras, screen-watchers |
+| ChaCha20-Poly1305 with a pair key | message content | anyone without the pair key (incl. the hub’s network) |
+| Steganography (zero-width chars inside “Thanks for the coffee ☕”) | *that* a secret message exists | anyone who sees the decrypted memo text without the key |
+| **Zcash shielded transaction** (ZIP 302 memo) | sender, receiver, amount, memo | the whole chain and every indexer |
+| Amount ≡ phrase id (e.g. `10 003` zatoshi) | a second, independent covert channel | everyone without the codebook |
+
+---
+
+## 4. What is **actually real** today (verified)
+
+| Component | Status | Evidence |
+|---|---|---|
+| Mouthguard records audio **inside the mouth** and survives broken BLE links (writes to its own QSPI flash, then uploads with CRC32 check) | ✅ works | 10 s in-mouth takes: **1334/1334 packets, CRC ok** (firmware `firmware/umit_voice`, commands `FREC/FINFO/FGET`) |
+| Live BLE audio stream from the mouthguard (in hand) | ✅ works | 0 % packet loss, 16 kHz, real time; in the mouth BLE drops → hence the flash mode above |
+| **Personal recogniser** of whispered/in-mouth phrases (own data, offline) | ⚠️ works, modest accuracy | 100 in-mouth recordings, 10 phrases: **37 % leave-one-take-out vs 10 % chance**; one live session **4/5** correct; general ASR (cloud + Whisper) recognised **nothing** from inside the mouth |
+| Encryption + steganography (`tools/stego.py`) | ✅ works, tested | 13 unit tests: round-trip, wrong key rejected, any flipped zero-width char rejected, memo ≤ 512 B (ZIP 302 limit, **no silent truncation**) |
+| **Real shielded Zcash testnet transaction with a stego memo** | ✅ on chain | TXID **`d75cd150b9102cba6a62cab218c8480fc72fe7cf93a404063d2a55b482afa68f`**, block **4 766 442**, 10 000 zat; visible memo “Привет! Как прошёл день?”, hidden: encrypted phrase |
+| Funding of the second party (shielded → shielded) | ✅ on chain | TXID `3bc26f4db5526d1ef88038c717962fa9957818c4829e91b7971dd4016b8c9c10` |
+| Two-person dialogue hub (`tools/silent_pay.py`: recognise → seal → Zcash → earbud; spoken payment confirmation) | 🚧 implemented during the event, shown in the video | earbud routing L/R, `yes`-gated payment, wallet locks, notes pre-split for fast replies |
+| Phones relaying over **Bitchat / Zigbee(802.15.4) / LoRa** mesh instead of a laptop hub | 🗺️ roadmap | see §9 |
+| Tongue-gesture input (force sensors already in the mouthguard) instead of microphone | 🗺️ roadmap | see §9 |
+
+---
+
+## 5. Zcash integration
+
+* **Shielded transfers** (Orchard → Ironwood pool after NU8) built and broadcast with **zingolib** (`zingolib-cli`, built from source, Dec 2026) against `https://testnet.zec.rocks:443` (lightwalletd, branch id `42e13092`).
+* **ZIP 302 memos** carry the message: an innocent cover text + the sealed message as zero-width characters. Total ≈ 440–451 bytes, always checked against the 512-byte limit before sending.
+* **Amount as a covert channel**: `10 000 + phrase_id (+100 for SOS phrases)` zatoshi.
+* **Payments**: “send five dollars” → the payer hears the request and must say “yes” → a shielded payment of the USD amount converted at the wallet’s ZEC price (fallback 0.01 TAZ on testnet), memo cover “Lunch money”.
+* **Receiving side** reads memos from the wallet and decrypts with the pair key. (Planned: a **watch-only UFVK** wallet on the receiving hub so the listening device never holds a spending key.)
+* Zcash gives us what a messenger server would otherwise have to be trusted for: **no server, no phone number, no visible social graph, a durable receipt.**
+
+---
+
+## 6. Installation
+
+Linux (tested on Ubuntu, Python 3.12).
+
+```bash
+# 1. Python tools
+python3 -m venv .venv && .venv/bin/pip install bleak numpy cryptography aiohttp pytest pyserial
+
+# 2. Zcash wallet engine (Rust; ~5 min build)
+git clone https://github.com/zingolabs/zingolib ~/ext/zingolib
+cd ~/ext/zingolib && cargo build --release -p zingolib-cli
+
+# 3. Two testnet wallets + a pair key (shared offline between the two people)
+~/ext/zingolib/target/release/zingolib-cli --chain testnet --data-dir ~/zec/sender --remember-online addresses
+~/ext/zingolib/target/release/zingolib-cli --chain testnet --data-dir ~/zec/receiver --remember-online addresses
+.venv/bin/python tools/zec_whisper.py key --new
+# fund the sender: https://faucet.testnet.valargroup.dev (0.125 TAZ / day)
+
+# 4. Mouthguard firmware: Arduino core Seeeduino:nrf52 1.1.13, board xiaonRF52840Sense
+arduino-cli compile -b Seeeduino:nrf52:xiaonRF52840Sense firmware/umit_voice
+# double-tap RESET → copy the .uf2 to the XIAO-SENSE drive
+```
+
+## 7. Running
+
+```bash
+.venv/bin/python tools/web/server.py &                 # BLE hub + lab UI on http://127.0.0.1:8765
+# personal vocabulary, recorded in the mouth (5 phrases × N takes, prompts + beeps):
+.venv/bin/python tools/batch_take.py --lang en --dataset recordings/dataset/dialog_A \
+    "hello" "how are you" "good" "send five dollars" "yes"
+# one hidden message on chain:
+.venv/bin/python tools/zec_whisper.py send --to utest1... --phrase "hello"
+.venv/bin/python tools/zec_whisper.py read --wallet ~/zec/receiver
+# the full silent dialogue (video script):
+.venv/bin/python tools/silent_pay.py --script --templates-a recordings/dataset/dialog_A
+```
+
+## 8. Testing
+
+```bash
+.venv/bin/python -m pytest -q tests      # stego/crypto, BLE packet assembly & loss detection, WAV I/O
+```
+Hardware checks we ran (numbers in §4): in-mouth flash recording with CRC, BLE loss counting, tone test, leave-one-take-out recogniser evaluation, real testnet transactions.
+
+### Existing work, reuse and AI
+* **Before the event** (Nov 1 – Dec 10 2026): mouthguard hardware (Úmit), audio firmware for XIAO nRF52840 Sense (PDM driver, BLE streaming, record-to-flash), data collection tools and the DTW recogniser, the 100-recording in-mouth dataset (kept private — it is the author’s voice).
+* **During the event** (Dec 19–20): `tools/stego.py`, `tools/zec_whisper.py`, `tools/silent_pay.py`, the English dialogue vocabulary, zingolib integration, testnet transactions, this README.
+* **Reused**: [zingolib](https://github.com/zingolabs/zingolib) (wallet engine, built locally, not vendored), Adafruit/Seeed nRF52 Arduino core & Bluefruit, `cryptography` (ChaCha20-Poly1305), `bleak`, `numpy`, `espeak-ng`.
+* **AI**: most code was generated with Claude and then run, measured and corrected on real hardware; all numbers above come from those runs.
+
+---
+
+## 9. Privacy, limitations and honest boundaries
+
+**What stays private:** message content (pair-key encryption + shielded memo), the existence of a secret (stego cover), sender/receiver/amount on chain (shielded pool), the act of typing/approving (no screen, mouth closed), what you hear (one earbud).
+
+**Who can still see what:**
+* The **hub** (today a laptop) sees plaintext phrases — it is the user’s own device; the product moves this into the user’s phone.
+* The **lightwalletd indexer** sees the hub’s **IP address** and timing (zingolib can route *transmissions* over the Nym mixnet; sync still uses a normal connection — use Tor/NymVPN for full network privacy).
+* **People within ~0.5 m** may hear a whisper; the mouthguard reduces but does not eliminate acoustic leakage (not yet measured).
+* **Radio presence**: a BLE device in the mouth is detectable by RF scanners.
+
+**Known limitations:**
+* Recognition is personal and small-vocabulary; accuracy is modest and drops between sessions. A wrong recognition can never move money: payments require a separate spoken **“yes”** after the earbud reads the amount back.
+* Zcash block time (~25 s after NU7) is the delivery latency on chain; the instant earbud delivery happens through the local hub.
+* Testnet only, test funds only. Memo encryption is classical (not post-quantum).
+* The mouthguard is a prototype, not a medical device; in-mouth use requires a sealed enclosure and a medical-grade battery. The current prototype uses a microphone for the wearer’s own speech only; the roadmap replaces it with tongue-pressure gestures (no ambient recording).
+
+### Roadmap (after the event)
+1. **Phones instead of the laptop hub**, people linked by an offline mesh: **Bitchat** (BLE mesh), **802.15.4 Zigbee/Thread** (the nRF52840 radio supports it natively), or **LoRa** (868 MHz, km range — a phrase id is one byte).
+2. **Tongue-gesture input** using the force sensors already inside the Úmit mouthguard; silent **SOS / duress** gesture.
+3. **Watch-only UFVK** on the listening side, **ZIP 321** payment requests, Zcash Names (“send five dollars to Kanat”).
+4. Secure element in the mouthguard as a hardware root of trust; bone-conduction earpiece.
+
+*Built in Astana / on the road, December 2026.*

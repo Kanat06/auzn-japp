@@ -1,0 +1,9 @@
+.env
+*.key
+recordings/
+backups/
+build/
+.venv/
+__pycache__/
+*.wav
+*.npz
