@@ -48,3 +48,11 @@ def test_plain_text_has_nothing():
 def test_amount_channel():
     for p in PHRASES:
         assert phrase_from_amount(amount_for(p)) == p
+
+
+def test_amount_channel_accepts_only_emitted_values():
+    emitted = {amount_for(p) for p in PHRASES}
+    assert len(emitted) == len(PHRASES)  # у каждой фразы своя сумма
+    for zat in range(9_990, 10_130):
+        same_phrase = phrase_from_amount(zat) is not None
+        assert same_phrase == (zat in emitted), zat
