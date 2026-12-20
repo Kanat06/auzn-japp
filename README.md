@@ -16,7 +16,7 @@ Network: **Zcash testnet (NU8, branch `42e13092`)** · Wallet engine: **zingolib
 | | |
 |---|---|
 | **Kanat Tazhikhan** (GitHub [Kanat06](https://github.com/Kanat06)) | founder of the Úmit mouthguard project (assistive tongue/head interface, AICA Awards 2025 “Best AI startup”), hardware, firmware testing, data collection, demo |
-| **Jakisheff** (GitHub [Jakisheff](https://github.com/Jakisheff)) | teammate — second speaker in the two-mouthguard demo, development |
+| **Amir Zhakyshev** (GitHub [Jakisheff](https://github.com/Jakisheff)) | teammate — second speaker in the two-mouthguard demo, development |
 | AI pair-programmer | Claude (Anthropic) — most of the code in this repo was written with AI assistance and reviewed/run by Kanat; see §8 |
 
 License: **MIT** (see `LICENSE`). Third-party components keep their own licenses (§8).
