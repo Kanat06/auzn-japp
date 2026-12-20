@@ -86,5 +86,6 @@ def amount_for(phrase: str) -> int:
 
 
 def phrase_from_amount(zat: int) -> str | None:
-    """Обратно к amount_for: принимает только суммы, которые кодер реально выдаёт."""
-    return next((p for p in PHRASES if amount_for(p) == zat), None)
+    k = zat - ZAT_BASE
+    k = k - 100 if k >= 100 else k
+    return PHRASES[k] if 0 <= k < len(PHRASES) else None
