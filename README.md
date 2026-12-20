@@ -94,7 +94,7 @@ published systems (*SilentSpeller* palate contacts: 97.5 % per character while w
 | ChaCha20-Poly1305 with a pair key | message content | anyone without the pair key (incl. the hub’s network) |
 | Steganography (zero-width chars inside “Thanks for the coffee ☕”) | *that* a secret message exists | anyone who sees the decrypted memo text without the key |
 | **Zcash shielded transaction** (ZIP 302 memo) | sender, receiver, amount, memo | the whole chain and every indexer |
-| Amount ≡ phrase id (e.g. `10 003` zatoshi) | a second, independent covert channel | everyone without the codebook |
+| Amount ≡ phrase id (e.g. `10 014` zatoshi for “hello”) | a second, independent covert channel | everyone without the codebook |
 
 ---
 
@@ -105,7 +105,7 @@ published systems (*SilentSpeller* palate contacts: 97.5 % per character while w
 | Mouthguard records audio **inside the mouth** and survives broken BLE links (writes to its own QSPI flash, then uploads with CRC32 check) | ✅ works | 10 s in-mouth takes: **1334/1334 packets, CRC ok** (firmware `firmware/umit_voice`, commands `FREC/FINFO/FGET`) |
 | Live BLE audio stream from the mouthguard (in hand) | ✅ works | 0 % packet loss, 16 kHz, real time; in the mouth BLE drops → hence the flash mode above |
 | **Personal recogniser** of whispered/in-mouth phrases (own data, offline) | ⚠️ works, modest accuracy | 100 in-mouth recordings, 10 phrases: **37 % leave-one-take-out vs 10 % chance**; one live session **4/5** correct; general ASR (cloud + Whisper) recognised **nothing** from inside the mouth |
-| Encryption + steganography (`tools/stego.py`) | ✅ works, tested | 13 unit tests: round-trip, wrong key rejected, any flipped zero-width char rejected, memo ≤ 512 B (ZIP 302 limit, **no silent truncation**) |
+| Encryption + steganography (`tools/stego.py`) | ✅ works, tested | 11 unit tests: round-trip, wrong key rejected, every single flipped zero-width char rejected (all 408 flips), stripped block rejected, memo ≤ 512 B for every cover (ZIP 302 limit, **no silent truncation**) |
 | **Real shielded Zcash testnet transaction with a stego memo** | ✅ on chain | TXID **`d75cd150b9102cba6a62cab218c8480fc72fe7cf93a404063d2a55b482afa68f`**, block **4 766 442**, 10 000 zat; visible memo “Привет! Как прошёл день?”, hidden: encrypted phrase |
 | Funding of the second party (shielded → shielded) | ✅ on chain | TXID `3bc26f4db5526d1ef88038c717962fa9957818c4829e91b7971dd4016b8c9c10` |
 | Two-person dialogue hub (`tools/silent_pay.py`: recognise → seal → Zcash → earbud; spoken payment confirmation) | 🚧 implemented during the event, shown in the video | earbud routing L/R, `yes`-gated payment, wallet locks, notes pre-split for fast replies |
@@ -117,7 +117,7 @@ published systems (*SilentSpeller* palate contacts: 97.5 % per character while w
 ## 3. Zcash Integration
 
 * **Shielded transfers** (Orchard → Ironwood pool after NU8) built and broadcast with **zingolib** (`zingolib-cli`, built from source, Dec 2026) against `https://testnet.zec.rocks:443` (lightwalletd, branch id `42e13092`).
-* **ZIP 302 memos** carry the message: an innocent cover text + the sealed message as zero-width characters. Total ≈ 440–451 bytes, always checked against the 512-byte limit before sending.
+* **ZIP 302 memos** carry the message: an innocent cover text + the sealed message as zero-width characters. Total ≈ 432–444 bytes for the built-in covers, always checked against the 512-byte limit before sending.
 * **Amount as a covert channel**: `10 000 + phrase_id (+100 for SOS phrases)` zatoshi.
 * **Payments**: “send five dollars” → the payer hears the request and must say “yes” → a shielded payment of the USD amount converted at the wallet’s ZEC price (fallback 0.01 TAZ on testnet), memo cover “Lunch money”.
 * **Receiving side** reads memos from the wallet and decrypts with the pair key. (Planned: a **watch-only UFVK** wallet on the receiving hub so the listening device never holds a spending key.)
@@ -176,7 +176,7 @@ Hardware checks we ran (numbers in §2.4): in-mouth flash recording with CRC, BL
 * **Before the event** (Nov 1 – Dec 10 2026): mouthguard hardware (Úmit), audio firmware for XIAO nRF52840 Sense (PDM driver, BLE streaming, record-to-flash), data collection tools and the DTW recogniser, the 100-recording in-mouth dataset (kept private — it is the author’s voice).
 * **During the event** (Dec 19–20): `tools/stego.py`, `tools/zec_whisper.py`, `tools/silent_pay.py`, the English dialogue vocabulary, zingolib integration, testnet transactions, this README.
 * **Reused**: [zingolib](https://github.com/zingolabs/zingolib) (wallet engine, built locally, not vendored), Adafruit/Seeed nRF52 Arduino core & Bluefruit, `cryptography` (ChaCha20-Poly1305), `bleak`, `numpy`, `espeak-ng`.
-* **AI**: most code was generated with Claude and then run, measured and corrected on real hardware; all numbers above come from those runs.
+* **AI**: most code was generated with Claude and then run, measured and corrected on real hardware; all numbers above come from those runs. The stego hardening commits (amount decoder, stego tests, README numbers) were written with GLM-5.4 via OpenCode and reviewed by Amir before push.
 
 ---
 
