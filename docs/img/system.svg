@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560" font-family="Helvetica, Arial, sans-serif">
-  <rect width="1200" height="560" rx="18" fill="#fcfcfb"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" font-family="Helvetica, Arial, sans-serif">
+  <rect width="1200" height="600" rx="18" fill="#fcfcfb"/>
   <text x="40" y="48" font-size="26" font-weight="700" fill="#0b0b0b">Úmit Silent Pay — talk and pay with your mouth closed</text>
   <text x="40" y="76" font-size="15" fill="#52514e">whisper → mouthguard sensors → personal recogniser → sealed + hidden message → shielded Zcash tx → partner’s earbud</text>
 
@@ -14,7 +14,7 @@
     <rect x="290" y="210" width="62" height="58" rx="6" fill="#0d366b"/>
     <text x="321" y="235" font-size="11" fill="#fff" text-anchor="middle">nRF52840</text>
     <text x="321" y="250" font-size="11" fill="#fff" text-anchor="middle">BLE</text>
-    <rect x="48" y="210" width="40" height="40" rx="6" fill="#1baf7a"/>
+    <circle cx="200" cy="200" r="10" fill="#2a78d6"/><rect x="48" y="210" width="40" height="40" rx="6" fill="#1baf7a"/><rect x="230" y="232" width="26" height="22" rx="4" fill="#e87ba4"/>
     <text x="68" y="235" font-size="10" fill="#fff" text-anchor="middle">VPU</text>
     <g font-size="13" fill="#0b0b0b">
       <circle cx="10" cy="345" r="7" fill="#2a78d6"/><text x="24" y="350">PDM microphone (16 kHz) ✅</text>
@@ -73,5 +73,5 @@
 
   <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
     <path d="M0 0 L10 5 L0 10 z" fill="#52514e"/></marker></defs>
-  <text x="40" y="540" font-size="12" fill="#85837d">✅ working today · 🔧 hardware present, joining the data stream · 🗺️ roadmap</text>
+  <text x="40" y="585" font-size="12" fill="#85837d">✅ working today · 🔧 hardware present, joining the data stream · 🗺️ roadmap</text>
 </svg>
