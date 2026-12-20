@@ -49,6 +49,24 @@ A mouthguard is the most private input device a human can wear: **invisible, han
                                             └───────────────────────────────────────────────┘
 ```
 
+### Four sensors, one whisper — multimodal silent-speech input
+
+A whisper inside a closed mouth is weak as *sound*, but it is rich as *motion and contact*. The Úmit mouthguard
+listens to the same word through four physically different channels and fuses them:
+
+| Sensor (inside the mouthguard) | What it captures while you whisper | Why it helps | Status today |
+|---|---|---|---|
+| **PDM microphone** (16 kHz) | the muffled in-mouth sound of the whisper | spectral shape of vowels and fricatives | ✅ recorded, CRC-checked, used by the recogniser |
+| **Resistive force sensors (FSR) on the palate** | *where and when the tongue touches the palate* (like electropalatography) | consonants such as т/д/н/с/к are tongue–palate contacts; independent of noise | 🔧 sensors are part of the Úmit mouthguard (they drive the existing tongue-mouse); being added to the speech data stream |
+| **6-axis IMU** (accelerometer + gyroscope, LSM6DS3) | jaw and head micro-motion during articulation | syllable rhythm and word boundaries; robust to sound leakage | 🔧 on the board; being added to the data stream |
+| **Bone-conduction voice-pickup unit (VPU)** | vibrations of teeth/bone from the vocal tract | the signal used by ETH Zurich *InvisiSpeech* (91.5 % on 50 commands); immune to ambient noise | 🗺️ being integrated |
+
+**Fusion plan:** per-sensor feature streams (log-mel for audio and VPU, contact maps for FSR, motion features for IMU)
+→ time-aligned in the mouthguard (one clock, one packet stream) → a small per-user encoder trained on the
+user’s own calibration phrases. Today’s recogniser uses only the microphone; the measured accuracy in §4 is for
+that single channel. Adding contact, motion and bone-conduction channels is the main path to the accuracy of
+published systems (*SilentSpeller* palate contacts: 97.5 % per character while walking; *InvisiSpeech* VPU: 91.5 %).
+
 ### What each layer hides
 
 | Layer | Hides | From whom |
@@ -74,7 +92,7 @@ A mouthguard is the most private input device a human can wear: **invisible, han
 | Funding of the second party (shielded → shielded) | ✅ on chain | TXID `3bc26f4db5526d1ef88038c717962fa9957818c4829e91b7971dd4016b8c9c10` |
 | Two-person dialogue hub (`tools/silent_pay.py`: recognise → seal → Zcash → earbud; spoken payment confirmation) | 🚧 implemented during the event, shown in the video | earbud routing L/R, `yes`-gated payment, wallet locks, notes pre-split for fast replies |
 | Phones relaying over **Bitchat / Zigbee(802.15.4) / LoRa** mesh instead of a laptop hub | 🗺️ roadmap | see §9 |
-| Tongue-gesture input (force sensors already in the mouthguard) instead of microphone | 🗺️ roadmap | see §9 |
+| Multimodal input: palate force sensors (tongue contact), IMU (jaw motion), bone-conduction VPU fused with the microphone | 🔧 / 🗺️ in progress | sensor table in §3; today only the microphone feeds the recogniser |
 
 ---
 
@@ -159,7 +177,7 @@ Hardware checks we ran (numbers in §4): in-mouth flash recording with CRC, BLE 
 
 ### Roadmap (after the event)
 1. **Phones instead of the laptop hub**, people linked by an offline mesh: **Bitchat** (BLE mesh), **802.15.4 Zigbee/Thread** (the nRF52840 radio supports it natively), or **LoRa** (868 MHz, km range — a phrase id is one byte).
-2. **Tongue-gesture input** using the force sensors already inside the Úmit mouthguard; silent **SOS / duress** gesture.
+2. **Multimodal fusion** (palate force sensors + IMU + bone-conduction VPU + microphone) for accuracy; tongue-only gestures for zero-sound input and a silent **SOS / duress** gesture.
 3. **Watch-only UFVK** on the listening side, **ZIP 321** payment requests, Zcash Names (“send five dollars to Kanat”).
 4. Secure element in the mouthguard as a hardware root of trust; bone-conduction earpiece.
 
