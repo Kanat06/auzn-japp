@@ -1,4 +1,6 @@
-# Úmit Silent Pay — talk and pay with your mouth closed
+# Auzn Japp — talk and pay with your mouth closed
+
+*“Auzyńdy jap” — Kazakh for “close your mouth”. Built on the Úmit smart mouthguard.*
 
 > **Two people. Two smart mouthguards. No phones out, nothing on camera.**
 > You whisper *“hello”* inside your mouth — your friend hears *“hello”* in one earbud.
@@ -9,7 +11,7 @@
 Category: **II — Identity, Access & Communication** · Zcash Build Weekend Kazakhstan, Dec 19–20 2026
 Network: **Zcash testnet (NU8, branch `42e13092`)** · Wallet engine: **zingolib** · Hardware: **Seeed XIAO nRF52840 Sense** in a custom mouthguard
 
-<p align="center"><img src="docs/img/system.svg" alt="Úmit Silent Pay system overview" width="100%"></p>
+<p align="center"><img src="docs/img/system.svg" alt="Auzn Japp system overview" width="100%"></p>
 
 ### For judges — where each criterion is answered
 
@@ -21,7 +23,7 @@ Network: **Zcash testnet (NU8, branch `42e13092`)** · Wallet engine: **zingolib
 | **Privacy & security (15 %)** | §2.3 layer table, §7 “who can still see what”, threat boundaries, tests that reject wrong keys and tampering |
 | **Code & documentation (10 %)** | §8 repository map, unit tests, this README, honest status markers ✅ 🔧 🗺️ |
 
-**Submitted version:** repository `https://github.com/Kanat06/umit-silent-pay`, branch `main`, commit given in the submission form (the last commit before the deadline, 20 Dec 2026 23:59 UTC+5).
+**Submitted version:** repository `https://github.com/Kanat06/auzn-japp`, branch `main`, commit given in the submission form (the last commit before the deadline, 20 Dec 2026 23:59 UTC+5).
 
 ---
 
@@ -50,7 +52,7 @@ Privacy now dies **before** the blockchain:
 ### 2.2 The solution
 
 A mouthguard is the most private input device a human can wear: **invisible, hands-free, and physically attached to the person.**
-Úmit Silent Pay turns two mouthguards into a private, silent channel for **short messages and payments**, with Zcash as the trust-minimised, server-less layer for value and delivery receipts.
+Auzn Japp turns two mouthguards into a private, silent channel for **short messages and payments**, with Zcash as the trust-minimised, server-less layer for value and delivery receipts.
 
 ```
  PERSON A                                   HUB (pocket device; laptop today)                      PERSON B
