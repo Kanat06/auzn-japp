@@ -8,10 +8,8 @@ and steganography shown on screen are **live system output** (see README §2.4 f
 |---|---|---|
 | 1 | wide, 5 s | two people sit silently |
 | 2 | hands, 5 s | both put the mouthguards in |
-| 3 | Kanat, 4 s | whispers “hello” with the mouth nearly closed |
-| 4 | Amir, 3 s | touches the earbud — he heard it |
-| 5 | Amir, 4 s | “how are you” |
-| 6 | Kanat, 3 s | “good” |
+| 3 | Kanat, 4 s | whispers “how are you” with the mouth nearly closed |
+| 4 | Amir, 3 s | touches the earbud — he heard it, whispers “good” |
 | 7 | Amir, 4 s | “send five dollars” |
 | 8 | Kanat, 3 s | “yes” (spoken confirmation gates every payment) |
 | 9 | phone, 6 s | wallet shows the shielded tx `d75cd150…` with the cover memo |
