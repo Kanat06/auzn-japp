@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560" font-family="Helvetica, Arial, sans-serif">
+  <rect width="1200" height="560" rx="18" fill="#fcfcfb"/>
+  <text x="40" y="48" font-size="26" font-weight="700" fill="#0b0b0b">Úmit Silent Pay — talk and pay with your mouth closed</text>
+  <text x="40" y="76" font-size="15" fill="#52514e">whisper → mouthguard sensors → personal recogniser → sealed + hidden message → shielded Zcash tx → partner’s earbud</text>
+
+  <!-- mouthguard (top view) -->
+  <g transform="translate(40,110)">
+    <text x="0" y="0" font-size="17" font-weight="700" fill="#0b0b0b">1 · Mouthguard (inside the mouth)</text>
+    <path d="M40 300 C40 120 120 40 200 40 C280 40 360 120 360 300 L320 300 C320 150 260 85 200 85 C140 85 80 150 80 300 Z"
+          fill="#cde2fb" stroke="#2a78d6" stroke-width="3"/>
+    <!-- palate FSR pads -->
+    <circle cx="200" cy="120" r="13" fill="#eb6834"/><circle cx="160" cy="150" r="11" fill="#eb6834"/><circle cx="240" cy="150" r="11" fill="#eb6834"/>
+    <!-- board -->
+    <rect x="290" y="210" width="62" height="58" rx="6" fill="#0d366b"/>
+    <text x="321" y="235" font-size="11" fill="#fff" text-anchor="middle">nRF52840</text>
+    <text x="321" y="250" font-size="11" fill="#fff" text-anchor="middle">BLE</text>
+    <rect x="48" y="210" width="40" height="40" rx="6" fill="#1baf7a"/>
+    <text x="68" y="235" font-size="10" fill="#fff" text-anchor="middle">VPU</text>
+    <g font-size="13" fill="#0b0b0b">
+      <circle cx="10" cy="345" r="7" fill="#2a78d6"/><text x="24" y="350">PDM microphone (16 kHz) ✅</text>
+      <circle cx="10" cy="370" r="7" fill="#eb6834"/><text x="24" y="375">palate force sensors — tongue contact 🔧</text>
+      <circle cx="10" cy="395" r="7" fill="#e87ba4"/><text x="24" y="400">6-axis IMU — jaw motion 🔧</text>
+      <circle cx="10" cy="420" r="7" fill="#1baf7a"/><text x="24" y="425">bone-conduction VPU 🗺️</text>
+    </g>
+  </g>
+
+  <!-- arrow mouthguard -> hub -->
+  <path d="M420 300 L500 300" stroke="#52514e" stroke-width="3" marker-end="url(#a)"/>
+  <text x="425" y="285" font-size="12" fill="#52514e">BLE</text>
+  <text x="408" y="322" font-size="11" fill="#52514e">record-to-flash</text>
+  <text x="408" y="337" font-size="11" fill="#52514e">+ CRC upload</text>
+
+  <!-- hub -->
+  <g transform="translate(510,120)">
+    <rect width="330" height="330" rx="14" fill="#ffffff" stroke="#2a78d6" stroke-width="2"/>
+    <text x="16" y="30" font-size="17" font-weight="700" fill="#0b0b0b">2 · Pocket hub (laptop today)</text>
+    <g font-size="14" fill="#0b0b0b">
+      <rect x="16" y="50" width="298" height="46" rx="8" fill="#cde2fb"/><text x="28" y="72">recognise phrase — personal model</text><text x="28" y="89" font-size="12" fill="#52514e">offline, trained on the user’s own whispers</text>
+      <rect x="16" y="106" width="298" height="46" rx="8" fill="#fde3d6"/><text x="28" y="128">seal: ChaCha20-Poly1305</text><text x="28" y="145" font-size="12" fill="#52514e">pair key exchanged offline</text>
+      <rect x="16" y="162" width="298" height="46" rx="8" fill="#d3f1e4"/><text x="28" y="184">hide: zero-width steganography</text><text x="28" y="201" font-size="12" fill="#52514e">inside “Thanks for the coffee ☕”</text>
+      <rect x="16" y="218" width="298" height="46" rx="8" fill="#fdeccb"/><text x="28" y="240">pay: “send five dollars” → “yes”</text><text x="28" y="257" font-size="12" fill="#52514e">spoken confirmation, no screen</text>
+      <rect x="16" y="274" width="298" height="40" rx="8" fill="#ece9fb"/><text x="28" y="299">earbud L = person A · R = person B</text>
+    </g>
+  </g>
+
+  <!-- arrows hub -> zcash, hub -> earbud -->
+  <path d="M845 230 L920 200" stroke="#52514e" stroke-width="3" marker-end="url(#a)"/>
+  <path d="M845 390 L920 420" stroke="#52514e" stroke-width="3" marker-end="url(#a)"/>
+
+  <!-- zcash -->
+  <g transform="translate(930,110)">
+    <rect width="240" height="180" rx="14" fill="#0d366b"/>
+    <text x="16" y="32" font-size="17" font-weight="700" fill="#fff">3 · Zcash shielded pool</text>
+    <g font-size="13" fill="#cde2fb">
+      <text x="16" y="62">ZIP 302 memo ≤ 512 B</text>
+      <text x="16" y="84">amount ≡ phrase id</text>
+      <text x="16" y="106">sender · receiver · amount</text>
+      <text x="16" y="124">hidden on chain</text>
+      <text x="16" y="152" fill="#ffffff" font-weight="700">testnet TXID d75cd150…</text>
+      <text x="16" y="170" fill="#ffffff">block 4 766 442</text>
+    </g>
+  </g>
+
+  <!-- earbud -->
+  <g transform="translate(930,330)">
+    <rect width="240" height="150" rx="14" fill="#ffffff" stroke="#1baf7a" stroke-width="2"/>
+    <text x="16" y="32" font-size="17" font-weight="700" fill="#0b0b0b">4 · Partner’s earbud</text>
+    <text x="16" y="66" font-size="22" fill="#0b0b0b">🎧 “hello”</text>
+    <text x="16" y="96" font-size="13" fill="#52514e">no phone, nothing on screen,</text>
+    <text x="16" y="114" font-size="13" fill="#52514e">nothing for a camera to read</text>
+    <text x="16" y="138" font-size="13" fill="#52514e">roadmap: Bitchat / Zigbee / LoRa mesh</text>
+  </g>
+
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+    <path d="M0 0 L10 5 L0 10 z" fill="#52514e"/></marker></defs>
+  <text x="40" y="540" font-size="12" fill="#85837d">✅ working today · 🔧 hardware present, joining the data stream · 🗺️ roadmap</text>
+</svg>

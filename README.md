@@ -9,6 +9,20 @@
 Category: **II — Identity, Access & Communication** · Zcash Build Weekend Kazakhstan, Dec 19–20 2026
 Network: **Zcash testnet (NU8, branch `42e13092`)** · Wallet engine: **zingolib** · Hardware: **Seeed XIAO nRF52840 Sense** in a custom mouthguard
 
+<p align="center"><img src="docs/img/system.svg" alt="Úmit Silent Pay system overview" width="100%"></p>
+
+### For judges — where each criterion is answered
+
+| Judging criterion (weight) | Where to look |
+|---|---|
+| **Functionality (30 %)** | §2.4 “What is actually real” (CRC-checked in-mouth audio, recogniser numbers, live TXIDs), §5 Running, §6 Testing |
+| **Use of Zcash (25 %)** | §3 Zcash Integration: shielded transfers, ZIP 302 memos, amount as covert channel, spoken-confirmation payments, real testnet TXIDs |
+| **Usefulness & creativity (20 %)** | §2.1–2.3: invisible input + earbud output + steganography — a channel no camera or bystander can read |
+| **Privacy & security (15 %)** | §2.3 layer table, §7 “who can still see what”, threat boundaries, tests that reject wrong keys and tampering |
+| **Code & documentation (10 %)** | §8 repository map, unit tests, this README, honest status markers ✅ 🔧 🗺️ |
+
+**Submitted version:** repository `https://github.com/Kanat06/umit-silent-pay`, branch `main`, commit given in the submission form (the last commit before the deadline, 20 Dec 2026 23:59 UTC+5).
+
 ---
 
 ## 1. Team
@@ -17,13 +31,15 @@ Network: **Zcash testnet (NU8, branch `42e13092`)** · Wallet engine: **zingolib
 |---|---|
 | **Kanat Tazhikhan** (GitHub [Kanat06](https://github.com/Kanat06)) | founder of the Úmit mouthguard project (assistive tongue/head interface, AICA Awards 2025 “Best AI startup”), hardware, firmware testing, data collection, demo |
 | **Amir Zhakyshev** (GitHub [Jakisheff](https://github.com/Jakisheff)) | teammate — second speaker in the two-mouthguard demo, development |
-| AI pair-programmer | Claude (Anthropic) — most of the code in this repo was written with AI assistance and reviewed/run by Kanat; see §8 |
+| AI pair-programmer | Claude (Anthropic) — most of the code in this repo was written with AI assistance and reviewed/run by Kanat; see §6 |
 
-License: **MIT** (see `LICENSE`). Third-party components keep their own licenses (§8).
+License: **MIT** (see `LICENSE`). Third-party components keep their own licenses (§6 “Existing work”).
 
 ---
 
-## 2. The problem
+## 2. Project Description
+
+### 2.1 The problem
 
 Privacy now dies **before** the blockchain:
 
@@ -31,7 +47,7 @@ Privacy now dies **before** the blockchain:
 * **Metadata leaks.** Messengers show *that* two people talk, when, and how much. Payment apps show who paid whom.
 * **Coercion.** A phone or hardware wallet can be taken away; a request for help can be seen.
 
-## 3. The idea
+### 2.2 The solution
 
 A mouthguard is the most private input device a human can wear: **invisible, hands-free, and physically attached to the person.**
 Úmit Silent Pay turns two mouthguards into a private, silent channel for **short messages and payments**, with Zcash as the trust-minimised, server-less layer for value and delivery receipts.
@@ -49,7 +65,7 @@ A mouthguard is the most private input device a human can wear: **invisible, han
                                             └───────────────────────────────────────────────┘
 ```
 
-### Four sensors, one whisper — multimodal silent-speech input
+#### Four sensors, one whisper — multimodal silent-speech input
 
 A whisper inside a closed mouth is weak as *sound*, but it is rich as *motion and contact*. The Úmit mouthguard
 listens to the same word through four physically different channels and fuses them:
@@ -63,11 +79,11 @@ listens to the same word through four physically different channels and fuses th
 
 **Fusion plan:** per-sensor feature streams (log-mel for audio and VPU, contact maps for FSR, motion features for IMU)
 → time-aligned in the mouthguard (one clock, one packet stream) → a small per-user encoder trained on the
-user’s own calibration phrases. Today’s recogniser uses only the microphone; the measured accuracy in §4 is for
+user’s own calibration phrases. Today’s recogniser uses only the microphone; the measured accuracy in §2.4 is for
 that single channel. Adding contact, motion and bone-conduction channels is the main path to the accuracy of
 published systems (*SilentSpeller* palate contacts: 97.5 % per character while walking; *InvisiSpeech* VPU: 91.5 %).
 
-### What each layer hides
+### 2.3 What each layer hides
 
 | Layer | Hides | From whom |
 |---|---|---|
@@ -80,7 +96,7 @@ published systems (*SilentSpeller* palate contacts: 97.5 % per character while w
 
 ---
 
-## 4. What is **actually real** today (verified)
+### 2.4 What is **actually real** today (verified)
 
 | Component | Status | Evidence |
 |---|---|---|
@@ -91,12 +107,12 @@ published systems (*SilentSpeller* palate contacts: 97.5 % per character while w
 | **Real shielded Zcash testnet transaction with a stego memo** | ✅ on chain | TXID **`d75cd150b9102cba6a62cab218c8480fc72fe7cf93a404063d2a55b482afa68f`**, block **4 766 442**, 10 000 zat; visible memo “Привет! Как прошёл день?”, hidden: encrypted phrase |
 | Funding of the second party (shielded → shielded) | ✅ on chain | TXID `3bc26f4db5526d1ef88038c717962fa9957818c4829e91b7971dd4016b8c9c10` |
 | Two-person dialogue hub (`tools/silent_pay.py`: recognise → seal → Zcash → earbud; spoken payment confirmation) | 🚧 implemented during the event, shown in the video | earbud routing L/R, `yes`-gated payment, wallet locks, notes pre-split for fast replies |
-| Phones relaying over **Bitchat / Zigbee(802.15.4) / LoRa** mesh instead of a laptop hub | 🗺️ roadmap | see §9 |
-| Multimodal input: palate force sensors (tongue contact), IMU (jaw motion), bone-conduction VPU fused with the microphone | 🔧 / 🗺️ in progress | sensor table in §3; today only the microphone feeds the recogniser |
+| Phones relaying over **Bitchat / Zigbee(802.15.4) / LoRa** mesh instead of a laptop hub | 🗺️ roadmap | see §9 roadmap |
+| Multimodal input: palate force sensors (tongue contact), IMU (jaw motion), bone-conduction VPU fused with the microphone | 🔧 / 🗺️ in progress | sensor table in §2.2; today only the microphone feeds the recogniser |
 
 ---
 
-## 5. Zcash integration
+## 3. Zcash Integration
 
 * **Shielded transfers** (Orchard → Ironwood pool after NU8) built and broadcast with **zingolib** (`zingolib-cli`, built from source, Dec 2026) against `https://testnet.zec.rocks:443` (lightwalletd, branch id `42e13092`).
 * **ZIP 302 memos** carry the message: an innocent cover text + the sealed message as zero-width characters. Total ≈ 440–451 bytes, always checked against the 512-byte limit before sending.
@@ -107,7 +123,7 @@ published systems (*SilentSpeller* palate contacts: 97.5 % per character while w
 
 ---
 
-## 6. Installation
+## 4. Installation
 
 Linux (tested on Ubuntu, Python 3.12).
 
@@ -130,7 +146,7 @@ arduino-cli compile -b Seeeduino:nrf52:xiaonRF52840Sense firmware/umit_voice
 # double-tap RESET → copy the .uf2 to the XIAO-SENSE drive
 ```
 
-## 7. Running
+## 5. Running the Project
 
 ```bash
 .venv/bin/python tools/web/server.py &                 # BLE hub + lab UI on http://127.0.0.1:8765
@@ -144,12 +160,15 @@ arduino-cli compile -b Seeeduino:nrf52:xiaonRF52840Sense firmware/umit_voice
 .venv/bin/python tools/silent_pay.py --script --templates-a recordings/dataset/dialog_A
 ```
 
-## 8. Testing
+## 6. Testing
 
 ```bash
 .venv/bin/python -m pytest -q tests      # stego/crypto, BLE packet assembly & loss detection, WAV I/O
 ```
-Hardware checks we ran (numbers in §4): in-mouth flash recording with CRC, BLE loss counting, tone test, leave-one-take-out recogniser evaluation, real testnet transactions.
+Hardware checks we ran (numbers in §2.4): in-mouth flash recording with CRC, BLE loss counting, tone test, leave-one-take-out recogniser evaluation, real testnet transactions.
+
+<p align="center"><img src="docs/img/signal_lab_top.png" alt="Live signal lab: waveform, spectrum, spectrogram, level and band energy from the mouthguard" width="90%"><br>
+<sub>Real screenshot of our signal lab (<code>tools/web</code>) while the mouthguard streams over BLE: waveform, spectrum with peak-hold, 10-s spectrogram, level vs noise floor, energy per speech band.</sub></p>
 
 ### Existing work, reuse and AI
 * **Before the event** (Nov 1 – Dec 10 2026): mouthguard hardware (Úmit), audio firmware for XIAO nRF52840 Sense (PDM driver, BLE streaming, record-to-flash), data collection tools and the DTW recogniser, the 100-recording in-mouth dataset (kept private — it is the author’s voice).
@@ -159,7 +178,7 @@ Hardware checks we ran (numbers in §4): in-mouth flash recording with CRC, BLE 
 
 ---
 
-## 9. Privacy, limitations and honest boundaries
+## 7. Project Limitations (and privacy boundaries)
 
 **What stays private:** message content (pair-key encryption + shielded memo), the existence of a secret (stego cover), sender/receiver/amount on chain (shielded pool), the act of typing/approving (no screen, mouth closed), what you hear (one earbud).
 
@@ -175,7 +194,25 @@ Hardware checks we ran (numbers in §4): in-mouth flash recording with CRC, BLE 
 * Testnet only, test funds only. Memo encryption is classical (not post-quantum).
 * The mouthguard is a prototype, not a medical device; in-mouth use requires a sealed enclosure and a medical-grade battery. The current prototype uses a microphone for the wearer’s own speech only; the roadmap replaces it with tongue-pressure gestures (no ambient recording).
 
-### Roadmap (after the event)
+## 8. Repository map
+
+| Path | What it is |
+|---|---|
+| `firmware/umit_voice/` | mouthguard firmware (XIAO nRF52840 Sense): PDM microphone driver, BLE audio service, live stream, record-to-flash `FREC/FINFO/FGET` with CRC32, BLE DFU entry |
+| `tools/stego.py` | ChaCha20-Poly1305 sealing + zero-width steganography + amount channel (tested) |
+| `tools/zec_whisper.py` | phrase → hidden message → shielded Zcash testnet transaction (zingolib); read & decrypt memos |
+| `tools/silent_pay.py` | the two-person dialogue hub: recognise → seal → Zcash → earbud; spoken-confirmation payment |
+| `tools/live_recognize.py`, `tools/train_dtw.py` | personal recogniser (log-mel + DTW k-NN) and its leave-one-take-out evaluation |
+| `tools/batch_take.py` | dataset collection inside the mouth: spoken prompt → beep → answer, auto-slicing |
+| `tools/web/` | BLE hub + live signal lab UI (spectrogram, bands, comparison table) |
+| `tools/analysis.py`, `tools/clean.py` | acoustic features; denoising / declick / tilt pipeline |
+| `tools/ble_stream.py`, `tools/protocol.py`, `tools/wavio.py` | BLE stream receiver, packet assembly & loss detection, WAV I/O |
+| `tests/` | unit tests (crypto/stego, packet loss, WAV) |
+| `docs/` | research notes on whispered / silent speech, images |
+
+Voice recordings and the trained templates are **not** in the repository: they are the author’s voice (personal data).
+
+## 9. Roadmap (after the event)
 1. **Phones instead of the laptop hub**, people linked by an offline mesh: **Bitchat** (BLE mesh), **802.15.4 Zigbee/Thread** (the nRF52840 radio supports it natively), or **LoRa** (868 MHz, km range — a phrase id is one byte).
 2. **Multimodal fusion** (palate force sensors + IMU + bone-conduction VPU + microphone) for accuracy; tongue-only gestures for zero-sound input and a silent **SOS / duress** gesture.
 3. **Watch-only UFVK** on the listening side, **ZIP 321** payment requests, Zcash Names (“send five dollars to Kanat”).
