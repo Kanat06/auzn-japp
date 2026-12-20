@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 420" font-family="Helvetica, Arial, sans-serif">
+  <rect width="1000" height="420" rx="18" fill="#0d366b"/>
+  <text x="40" y="58" font-size="26" font-weight="700" fill="#ffffff">Shielded Zcash transaction · testnet (NU8)</text>
+  <text x="40" y="92" font-size="15" fill="#cde2fb">from the sender wallet history (zingolib) — real, on chain</text>
+  <g font-size="17" fill="#ffffff">
+    <text x="40" y="140">TXID</text><text x="200" y="140" font-family="monospace" font-size="15">d75cd150b9102cba6a62cab218c8480fc72fe7cf93a404063d2a55b482afa68f</text>
+    <text x="40" y="178">Status</text><text x="200" y="178">confirmed · block 4 766 442</text>
+    <text x="40" y="216">Pool</text><text x="200" y="216">shielded (Ironwood) — sender, receiver, amount hidden</text>
+    <text x="40" y="254">Amount</text><text x="200" y="254">10 000 zatoshi (phrase id hidden in the amount)</text>
+  </g>
+  <rect x="40" y="282" width="920" height="110" rx="12" fill="#ffffff"/>
+  <text x="60" y="314" font-size="15" fill="#52514e">Memo — what anyone who opens it sees:</text>
+  <text x="60" y="344" font-size="22" fill="#0b0b0b">“Привет! Как прошёл день?”</text>
+  <text x="60" y="376" font-size="15" fill="#2a78d6">+ 136 invisible characters: the phrase sealed with ChaCha20-Poly1305 — only the partner can decrypt</text>
+</svg>
